@@ -1,0 +1,23 @@
+{
+  "kind": "collectionType",
+  "collectionName": "recibos",
+  "info": {
+    "singularName": "recibo",
+    "pluralName": "recibos",
+    "displayName": "Recibo"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "nroComprobante": { "type": "string", "required": true },
+    "date": { "type": "datetime", "required": true },
+    "description": { "type": "text" },
+    "movimiento": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::movimiento.movimiento",
+      "required": true
+    }
+  }
+}

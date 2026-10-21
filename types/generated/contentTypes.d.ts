@@ -443,6 +443,429 @@ export interface AdminUser extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiAporteAporte extends Struct.CollectionTypeSchema {
+  collectionName: 'aportes';
+  info: {
+    displayName: 'Aporte';
+    pluralName: 'aportes';
+    singularName: 'aporte';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    date: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    description: Schema.Attribute.Text;
+    grupo: Schema.Attribute.Relation<'manyToOne', 'api::grupo.grupo'> &
+      Schema.Attribute.Required;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::aporte.aporte'
+    > &
+      Schema.Attribute.Private;
+    movimiento: Schema.Attribute.Relation<
+      'oneToOne',
+      'api::movimiento.movimiento'
+    > &
+      Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiAreaArea extends Struct.CollectionTypeSchema {
+  collectionName: 'areas';
+  info: {
+    displayName: 'Area';
+    pluralName: 'areas';
+    singularName: 'area';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    description: Schema.Attribute.Text;
+    grupos: Schema.Attribute.Relation<'oneToMany', 'api::grupo.grupo'>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<'oneToMany', 'api::area.area'> &
+      Schema.Attribute.Private;
+    name: Schema.Attribute.String & Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiBancoBanco extends Struct.CollectionTypeSchema {
+  collectionName: 'bancos';
+  info: {
+    displayName: 'Banco';
+    pluralName: 'bancos';
+    singularName: 'banco';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    cuentas: Schema.Attribute.Relation<'oneToMany', 'api::cuenta.cuenta'>;
+    cuit: Schema.Attribute.String;
+    description: Schema.Attribute.Text;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<'oneToMany', 'api::banco.banco'> &
+      Schema.Attribute.Private;
+    name: Schema.Attribute.String & Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiCorreccionCorreccion extends Struct.CollectionTypeSchema {
+  collectionName: 'correcciones';
+  info: {
+    displayName: 'Correccion';
+    pluralName: 'correcciones';
+    singularName: 'correccion';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    date: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    description: Schema.Attribute.Text;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::correccion.correccion'
+    > &
+      Schema.Attribute.Private;
+    movimiento: Schema.Attribute.Relation<
+      'oneToOne',
+      'api::movimiento.movimiento'
+    > &
+      Schema.Attribute.Required;
+    movimientoCorregido: Schema.Attribute.Relation<
+      'oneToOne',
+      'api::movimiento.movimiento'
+    > &
+      Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    type: Schema.Attribute.Enumeration<['DEBE', 'HABER']> &
+      Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiCuentaCuenta extends Struct.CollectionTypeSchema {
+  collectionName: 'cuentas';
+  info: {
+    displayName: 'Cuenta';
+    pluralName: 'cuentas';
+    singularName: 'cuenta';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    banco: Schema.Attribute.Relation<'manyToOne', 'api::banco.banco'>;
+    cbu: Schema.Attribute.String;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    description: Schema.Attribute.Text;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::cuenta.cuenta'
+    > &
+      Schema.Attribute.Private;
+    name: Schema.Attribute.String & Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiEspontaneoEspontaneo extends Struct.CollectionTypeSchema {
+  collectionName: 'espontaneos';
+  info: {
+    displayName: 'Espontaneo';
+    pluralName: 'espontaneos';
+    singularName: 'espontaneo';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    aportante: Schema.Attribute.Text;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    date: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    description: Schema.Attribute.Text;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::espontaneo.espontaneo'
+    > &
+      Schema.Attribute.Private;
+    movimiento: Schema.Attribute.Relation<
+      'oneToOne',
+      'api::movimiento.movimiento'
+    > &
+      Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiGrupoGrupo extends Struct.CollectionTypeSchema {
+  collectionName: 'grupos';
+  info: {
+    displayName: 'Grupo';
+    pluralName: 'grupos';
+    singularName: 'grupo';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    alterno: Schema.Attribute.Relation<'oneToOne', 'api::socio.socio'>;
+    area: Schema.Attribute.Relation<'manyToOne', 'api::area.area'> &
+      Schema.Attribute.Required;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    description: Schema.Attribute.Text;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<'oneToMany', 'api::grupo.grupo'> &
+      Schema.Attribute.Private;
+    name: Schema.Attribute.String & Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    rsg: Schema.Attribute.Relation<'oneToOne', 'api::socio.socio'>;
+    socios: Schema.Attribute.Relation<'oneToMany', 'api::socio.socio'>;
+    ubicacion: Schema.Attribute.Text;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiMovimientoMovimiento extends Struct.CollectionTypeSchema {
+  collectionName: 'movimientos';
+  info: {
+    displayName: 'Movimiento';
+    pluralName: 'movimientos';
+    singularName: 'movimiento';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    amount: Schema.Attribute.Decimal &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    cuenta: Schema.Attribute.Relation<'manyToOne', 'api::cuenta.cuenta'> &
+      Schema.Attribute.Required;
+    currency: Schema.Attribute.Enumeration<['ARS', 'USS']> &
+      Schema.Attribute.Required;
+    date: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::movimiento.movimiento'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    saldo: Schema.Attribute.Decimal;
+    type: Schema.Attribute.Enumeration<['DEBE', 'HABER']> &
+      Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    user: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    > &
+      Schema.Attribute.Required;
+  };
+}
+
+export interface ApiPagoPago extends Struct.CollectionTypeSchema {
+  collectionName: 'pagos';
+  info: {
+    displayName: 'Pago';
+    pluralName: 'pagos';
+    singularName: 'pago';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    date: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    description: Schema.Attribute.Text;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<'oneToMany', 'api::pago.pago'> &
+      Schema.Attribute.Private;
+    movimiento: Schema.Attribute.Relation<
+      'oneToOne',
+      'api::movimiento.movimiento'
+    > &
+      Schema.Attribute.Required;
+    nroComprobante: Schema.Attribute.String & Schema.Attribute.Required;
+    proveedor: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::proveedor.proveedor'
+    > &
+      Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiProveedorProveedor extends Struct.CollectionTypeSchema {
+  collectionName: 'proveedores';
+  info: {
+    displayName: 'Proveedor';
+    pluralName: 'proveedores';
+    singularName: 'proveedor';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    cuit: Schema.Attribute.String;
+    description: Schema.Attribute.Text;
+    domicilio: Schema.Attribute.Text;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::proveedor.proveedor'
+    > &
+      Schema.Attribute.Private;
+    mail: Schema.Attribute.Email;
+    name: Schema.Attribute.String & Schema.Attribute.Required;
+    phone: Schema.Attribute.String;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiReciboRecibo extends Struct.CollectionTypeSchema {
+  collectionName: 'recibos';
+  info: {
+    displayName: 'Recibo';
+    pluralName: 'recibos';
+    singularName: 'recibo';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    date: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    description: Schema.Attribute.Text;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::recibo.recibo'
+    > &
+      Schema.Attribute.Private;
+    movimiento: Schema.Attribute.Relation<
+      'oneToOne',
+      'api::movimiento.movimiento'
+    > &
+      Schema.Attribute.Required;
+    nroComprobante: Schema.Attribute.String & Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiSocioSocio extends Struct.CollectionTypeSchema {
+  collectionName: 'socios';
+  info: {
+    displayName: 'Socio';
+    pluralName: 'socios';
+    singularName: 'socio';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    active: Schema.Attribute.Boolean &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<true>;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    cuil: Schema.Attribute.String;
+    description: Schema.Attribute.Text;
+    domicilio: Schema.Attribute.Text;
+    grupo: Schema.Attribute.Relation<'manyToOne', 'api::grupo.grupo'> &
+      Schema.Attribute.Required;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<'oneToMany', 'api::socio.socio'> &
+      Schema.Attribute.Private;
+    mail: Schema.Attribute.Email;
+    name: Schema.Attribute.String & Schema.Attribute.Required;
+    phone: Schema.Attribute.String;
+    publishedAt: Schema.Attribute.DateTime;
+    surname: Schema.Attribute.String & Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    user: Schema.Attribute.Relation<
+      'oneToOne',
+      'plugin::users-permissions.user'
+    >;
+  };
+}
+
 export interface PluginContentReleasesRelease
   extends Struct.CollectionTypeSchema {
   collectionName: 'strapi_releases';
@@ -954,6 +1377,18 @@ declare module '@strapi/strapi' {
       'admin::transfer-token': AdminTransferToken;
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
+      'api::aporte.aporte': ApiAporteAporte;
+      'api::area.area': ApiAreaArea;
+      'api::banco.banco': ApiBancoBanco;
+      'api::correccion.correccion': ApiCorreccionCorreccion;
+      'api::cuenta.cuenta': ApiCuentaCuenta;
+      'api::espontaneo.espontaneo': ApiEspontaneoEspontaneo;
+      'api::grupo.grupo': ApiGrupoGrupo;
+      'api::movimiento.movimiento': ApiMovimientoMovimiento;
+      'api::pago.pago': ApiPagoPago;
+      'api::proveedor.proveedor': ApiProveedorProveedor;
+      'api::recibo.recibo': ApiReciboRecibo;
+      'api::socio.socio': ApiSocioSocio;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;
       'plugin::i18n.locale': PluginI18NLocale;

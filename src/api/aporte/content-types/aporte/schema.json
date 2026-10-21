@@ -1,0 +1,28 @@
+{
+  "kind": "collectionType",
+  "collectionName": "aportes",
+  "info": {
+    "singularName": "aporte",
+    "pluralName": "aportes",
+    "displayName": "Aporte"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "date": { "type": "datetime", "required": true },
+    "description": { "type": "text" },
+    "movimiento": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::movimiento.movimiento",
+      "required": true
+    },
+    "grupo": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::grupo.grupo",
+      "required": true
+    }
+  }
+}

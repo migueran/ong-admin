@@ -74,6 +74,7 @@ export enum TipoMovimiento {
           int area_id FK
           varchar name
           text description
+          text ubicacion
       }
       SOCIO o|--o| GRUPO : "referente RSG de (opcional)"
       SOCIO o|--o| GRUPO : "referente alterno de (opcional)"

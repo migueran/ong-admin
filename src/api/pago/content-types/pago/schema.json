@@ -1,0 +1,29 @@
+{
+  "kind": "collectionType",
+  "collectionName": "pagos",
+  "info": {
+    "singularName": "pago",
+    "pluralName": "pagos",
+    "displayName": "Pago"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "nroComprobante": { "type": "string", "required": true },
+    "date": { "type": "datetime", "required": true },
+    "description": { "type": "text" },
+    "movimiento": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::movimiento.movimiento",
+      "required": true
+    },
+    "proveedor": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::proveedor.proveedor",
+      "required": true
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "collectionType",
+  "collectionName": "bancos",
+  "info": {
+    "singularName": "banco",
+    "pluralName": "bancos",
+    "displayName": "Banco"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "name": { "type": "string", "required": true },
+    "cuit": { "type": "string" },
+    "description": { "type": "text" },
+    "cuentas": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::cuenta.cuenta",
+      "mappedBy": "banco"
+    }
+  }
+}

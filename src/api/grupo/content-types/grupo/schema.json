@@ -1,0 +1,40 @@
+{
+  "kind": "collectionType",
+  "collectionName": "grupos",
+  "info": {
+    "singularName": "grupo",
+    "pluralName": "grupos",
+    "displayName": "Grupo"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "name": { "type": "string", "required": true },
+    "description": { "type": "text" },
+    "ubicacion": { "type": "text" },
+    "area": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::area.area",
+      "inversedBy": "grupos",
+      "required": true
+    },
+    "socios": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::socio.socio",
+      "mappedBy": "grupo"
+    },
+    "rsg": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::socio.socio"
+    },
+    "alterno": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::socio.socio"
+    }
+  }
+}

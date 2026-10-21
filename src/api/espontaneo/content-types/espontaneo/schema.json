@@ -1,0 +1,23 @@
+{
+  "kind": "collectionType",
+  "collectionName": "espontaneos",
+  "info": {
+    "singularName": "espontaneo",
+    "pluralName": "espontaneos",
+    "displayName": "Espontaneo"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "date": { "type": "datetime", "required": true },
+    "description": { "type": "text" },
+    "aportante": { "type": "text" },
+    "movimiento": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::movimiento.movimiento",
+      "required": true
+    }
+  }
+}

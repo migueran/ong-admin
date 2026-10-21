@@ -1,0 +1,23 @@
+{
+  "kind": "collectionType",
+  "collectionName": "cuentas",
+  "info": {
+    "singularName": "cuenta",
+    "pluralName": "cuentas",
+    "displayName": "Cuenta"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "name": { "type": "string", "required": true },
+    "cbu": { "type": "string" },
+    "description": { "type": "text" },
+    "banco": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::banco.banco",
+      "inversedBy": "cuentas"
+    }
+  }
+}

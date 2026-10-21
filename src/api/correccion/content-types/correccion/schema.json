@@ -1,0 +1,29 @@
+{
+  "kind": "collectionType",
+  "collectionName": "correcciones",
+  "info": {
+    "singularName": "correccion",
+    "pluralName": "correcciones",
+    "displayName": "Correccion"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "type": { "type": "enumeration", "enum": ["DEBE", "HABER"], "required": true },
+    "date": { "type": "datetime", "required": true },
+    "description": { "type": "text" },
+    "movimiento": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::movimiento.movimiento",
+      "required": true
+    },
+    "movimientoCorregido": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::movimiento.movimiento",
+      "required": true
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "kind": "collectionType",
+  "collectionName": "proveedores",
+  "info": {
+    "singularName": "proveedor",
+    "pluralName": "proveedores",
+    "displayName": "Proveedor"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "name": { "type": "string", "required": true },
+    "cuit": { "type": "string" },
+    "domicilio": { "type": "text" },
+    "mail": { "type": "email" },
+    "phone": { "type": "string" },
+    "description": { "type": "text" }
+  }
+}

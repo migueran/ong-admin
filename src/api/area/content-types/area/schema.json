@@ -1,0 +1,22 @@
+{
+  "kind": "collectionType",
+  "collectionName": "areas",
+  "info": {
+    "singularName": "area",
+    "pluralName": "areas",
+    "displayName": "Area"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "name": { "type": "string", "required": true },
+    "description": { "type": "text" },
+    "grupos": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::grupo.grupo",
+      "mappedBy": "area"
+    }
+  }
+}
