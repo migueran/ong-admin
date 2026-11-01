@@ -13,6 +13,7 @@
     "type": { "type": "enumeration", "enum": ["DEBE", "HABER"], "required": true },
     "date": { "type": "datetime", "required": true },
     "description": { "type": "text" },
+    "bloqueado": { "type": "boolean", "default": false },
     "movimiento": {
       "type": "relation",
       "relation": "oneToOne",

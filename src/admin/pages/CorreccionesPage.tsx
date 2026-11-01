@@ -1,0 +1,253 @@
+import * as React from 'react';
+import { Button } from '@strapi/design-system';
+import { Plus } from '@strapi/icons';
+import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
+import { UIDS, errMsg, useApi, useCorreccionesApi, useMovimientosCorregibles } from '../api';
+import type { Doc, Page as PageInfo } from '../api';
+import { ConfirmDelete, DataTable, FormModal, Pager, Select, Text, ViewModal } from '../components/Common';
+
+const hoy = () => new Date().toISOString().slice(0, 10);
+const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
+const money = (v: unknown) => `$ ${Number(v ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
+const usuario = (u?: Doc) =>
+  u ? [u.firstname, u.lastname].filter(Boolean).join(' ') || u.email || '-' : '-';
+const tipo = (t?: string) => (t === 'DEBE' ? 'Debe' : t === 'HABER' ? 'Haber' : '-');
+const movLabel = (m?: Doc) =>
+  m ? `${fecha(m.date)} · ${m.cuenta?.name ?? '-'} · ${tipo(m.type)} ${money(m.amount)}` : '-';
+
+const TIPOS = [
+  { value: 'DEBE', label: 'Debe' },
+  { value: 'HABER', label: 'Haber' },
+];
+
+const CorreccionesPage = () => {
+  const api = useApi();
+  const correccionesApi = useCorreccionesApi();
+  const listarMovimientos = useMovimientosCorregibles();
+  const { toggleNotification } = useNotification();
+  const [rows, setRows] = React.useState<Doc[]>([]);
+  const [pageInfo, setPageInfo] = React.useState<PageInfo | null>(null);
+  const [page, setPage] = React.useState(1);
+  const [loading, setLoading] = React.useState(true);
+  const [movimientos, setMovimientos] = React.useState<Doc[]>([]);
+  const [cuentas, setCuentas] = React.useState<Doc[]>([]);
+
+  const [editing, setEditing] = React.useState<Doc | 'nuevo' | null>(null);
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [toDelete, setToDelete] = React.useState<Doc | null>(null);
+  const [viewing, setViewing] = React.useState<Doc | null>(null);
+
+  const [corregido, setCorregido] = React.useState('');
+  const [type, setType] = React.useState('');
+  const [cuenta, setCuenta] = React.useState('');
+  const [amount, setAmount] = React.useState('');
+  const [date, setDate] = React.useState(hoy());
+  const [description, setDescription] = React.useState('');
+
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await correccionesApi.list(page);
+      setRows(res.results);
+      setPageInfo(res.pagination);
+    } catch (e) {
+      toggleNotification({ type: 'danger', message: errMsg(e) });
+    } finally {
+      setLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
+
+  React.useEffect(() => {
+    load();
+  }, [load]);
+
+  React.useEffect(() => {
+    Promise.all([api.list(UIDS.cuenta, { pageSize: 200, sort: 'name:ASC' }), listarMovimientos()])
+      .then(([c, m]) => {
+        setCuentas(c.results);
+        setMovimientos(m);
+      })
+      .catch((e) => toggleNotification({ type: 'danger', message: errMsg(e) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const openForm = (doc: Doc | 'nuevo') => {
+    setEditing(doc);
+    setError(null);
+    setCorregido('');
+    setType('');
+    setAmount('');
+    setDate(hoy());
+    setDescription('');
+    setCuenta(doc === 'nuevo' ? '' : doc.movimiento?.cuenta?.documentId ?? '');
+    if (doc === 'nuevo') listarMovimientos().then(setMovimientos).catch(() => undefined);
+  };
+
+  const save = async () => {
+    if (!cuenta) return setError('Elegí una cuenta');
+    setSaving(true);
+    setError(null);
+    try {
+      if (editing === 'nuevo') {
+        if (!corregido) throw new Error('Elegí el movimiento a corregir');
+        if (!type) throw new Error('Elegí Debe o Haber');
+        if (!(Number(amount) > 0)) throw new Error('El monto debe ser mayor a cero');
+        if (!date) throw new Error('La fecha es obligatoria');
+        await correccionesApi.registrar({
+          movimientoCorregido: corregido,
+          type,
+          cuenta,
+          amount: Number(amount),
+          date: new Date(`${date}T00:00:00`).toISOString(),
+          description: description.trim() || null,
+        });
+      } else if (editing && cuenta !== editing.movimiento?.cuenta?.documentId) {
+        await correccionesApi.cambiarCuenta(editing.documentId, cuenta);
+      }
+      toggleNotification({ type: 'success', message: 'Corrección guardada' });
+      setEditing(null);
+      await load();
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleLock = async (doc: Doc) => {
+    try {
+      await api.update(UIDS.correccion, doc.documentId, { bloqueado: !doc.bloqueado });
+      await load();
+    } catch (e) {
+      toggleNotification({ type: 'danger', message: errMsg(e) });
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!toDelete) return;
+    try {
+      await api.remove(UIDS.correccion, toDelete.documentId);
+      toggleNotification({ type: 'success', message: 'Corrección eliminada' });
+      setToDelete(null);
+      if (rows.length === 1 && page > 1) setPage(page - 1);
+      else await load();
+    } catch (e) {
+      setToDelete(null);
+      toggleNotification({ type: 'danger', message: errMsg(e) });
+    }
+  };
+
+  const esNuevo = editing === 'nuevo';
+
+  return (
+    <Page.Main>
+      <Layouts.Header
+        title="Correcciones"
+        subtitle="Alta, baja y modificación de correcciones de movimientos"
+        primaryAction={
+          <Button startIcon={<Plus />} onClick={() => openForm('nuevo')}>
+            Nueva corrección
+          </Button>
+        }
+      />
+      <Layouts.Content>
+        {loading ? (
+          <Page.Loading />
+        ) : (
+          <>
+            <DataTable
+              headers={['Fecha', 'Corrige', 'Tipo', 'Cuenta', 'Monto', 'Usuario', 'Bloqueado']}
+              rows={rows.map((doc) => ({
+                doc,
+                cells: [
+                  fecha(doc.date),
+                  movLabel(doc.movimientoCorregido),
+                  tipo(doc.type),
+                  doc.movimiento?.cuenta?.name ?? '-',
+                  money(doc.movimiento?.amount),
+                  usuario(doc.movimiento?.user),
+                  doc.bloqueado ? 'Sí' : 'No',
+                ],
+              }))}
+              onView={setViewing}
+              onEdit={openForm}
+              onDelete={setToDelete}
+              onToggleLock={toggleLock}
+            />
+            <Pager page={pageInfo} onChange={setPage} />
+          </>
+        )}
+      </Layouts.Content>
+
+      <FormModal
+        open={editing !== null}
+        title={esNuevo ? 'Nueva corrección' : 'Editar corrección (solo cuenta)'}
+        saving={saving}
+        error={error}
+        onClose={() => setEditing(null)}
+        onSubmit={save}
+      >
+        {esNuevo && (
+          <>
+            <Select
+              label="Movimiento a corregir"
+              required
+              value={corregido}
+              onChange={setCorregido}
+              options={movimientos.map((m) => ({ value: m.documentId, label: movLabel(m) }))}
+            />
+            <Select label="Tipo" required value={type} onChange={setType} options={TIPOS} />
+          </>
+        )}
+        <Select
+          label="Cuenta"
+          required
+          value={cuenta}
+          onChange={setCuenta}
+          options={cuentas.map((c) => ({ value: c.documentId, label: c.name }))}
+        />
+        {esNuevo ? (
+          <>
+            <Text label="Monto" required type="number" value={amount} onChange={setAmount} />
+            <Text label="Moneda" disabled value="ARS" onChange={() => undefined} />
+            <Text label="Fecha" required type="date" value={date} onChange={setDate} />
+            <Text label="Descripción" multiline value={description} onChange={setDescription} />
+          </>
+        ) : (
+          editing && (
+            <Text label="Saldo" disabled value={money(editing.movimiento?.saldo)} onChange={() => undefined} />
+          )
+        )}
+      </FormModal>
+
+      <ViewModal
+        open={viewing !== null}
+        title="Corrección"
+        onClose={() => setViewing(null)}
+        fields={[
+          ['Fecha', fecha(viewing?.date)],
+          ['Movimiento corregido', movLabel(viewing?.movimientoCorregido)],
+          ['Tipo', tipo(viewing?.type)],
+          ['Cuenta', viewing?.movimiento?.cuenta?.name],
+          ['Monto', money(viewing?.movimiento?.amount)],
+          ['Moneda', 'ARS'],
+          ['Saldo', money(viewing?.movimiento?.saldo)],
+          ['Usuario', usuario(viewing?.movimiento?.user)],
+          ['Descripción', viewing?.description],
+          ['Bloqueado', viewing?.bloqueado ? 'Sí' : 'No'],
+        ]}
+      />
+
+      <ConfirmDelete
+        open={toDelete !== null}
+        message="¿Eliminar la corrección y su movimiento?"
+        onCancel={() => setToDelete(null)}
+        onConfirm={confirmDelete}
+      />
+    </Page.Main>
+  );
+};
+
+export default CorreccionesPage;

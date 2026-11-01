@@ -1,8 +1,18 @@
 import { factories } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
-import { assertSinDetalle, assertTipo, getMovimiento } from '../../../utils/movimientos';
+import {
+  assertSinDetalle,
+  assertTipo,
+  cambiarCuentaDetalle,
+  getMovimiento,
+  listadoDetalle,
+  registrarDetalle,
+  texto,
+} from '../../../utils/movimientos';
 
 const { ValidationError } = errors;
+const CORRECCION = 'api::correccion.correccion';
+const POPULATE = ['movimiento', 'movimientoCorregido'];
 
 export default factories.createCoreService('api::correccion.correccion', () => ({
   async create(params: any) {
@@ -18,5 +28,43 @@ export default factories.createCoreService('api::correccion.correccion', () => (
     }
     await assertSinDetalle(movimiento);
     return super.create(params);
+  },
+
+  listado(page: number) {
+    return listadoDetalle(CORRECCION, page, { movimientoCorregido: { populate: { cuenta: true } } });
+  },
+
+  // Movimientos recientes para elegir cuál corregir.
+  movimientos() {
+    return strapi.db.query('api::movimiento.movimiento').findMany({
+      orderBy: { date: 'desc' },
+      limit: 200,
+      populate: { cuenta: true },
+    });
+  },
+
+  // Crea el movimiento (DEBE o HABER, ARS, usuario logueado) y la corrección en una sola transacción.
+  async registrar(body: any, user: { id: number }) {
+    if (body.type !== 'DEBE' && body.type !== 'HABER') {
+      throw new ValidationError('type debe ser DEBE o HABER');
+    }
+    const corregido = await getMovimiento(body.movimientoCorregido, 'movimientoCorregido');
+
+    return registrarDetalle(user, body, async (movimiento) =>
+      strapi.documents(CORRECCION).create({
+        data: {
+          type: body.type,
+          date: body.date,
+          description: texto(body.description),
+          movimiento: movimiento.documentId,
+          movimientoCorregido: corregido.documentId,
+        },
+        populate: POPULATE as any,
+      })
+    );
+  },
+
+  cambiarCuenta(documentId: string, cuenta: unknown) {
+    return cambiarCuentaDetalle(CORRECCION, documentId, cuenta, POPULATE);
   },
 }));

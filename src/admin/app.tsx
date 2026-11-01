@@ -1,5 +1,5 @@
 import type { StrapiApp } from '@strapi/strapi/admin';
-import { Briefcase, Earth, House, ShoppingCart, User } from '@strapi/icons';
+import { Briefcase, Earth, House, Pencil, ShoppingCart, User } from '@strapi/icons';
 
 export default {
   config: {
@@ -40,6 +40,13 @@ export default {
       intlLabel: { id: 'ong.menu.pagos', defaultMessage: 'Pagos' },
       permissions: [],
       Component: () => import('./pages/PagosPage'),
+    });
+    app.addMenuLink({
+      to: 'tesoreria/correcciones',
+      icon: Pencil,
+      intlLabel: { id: 'ong.menu.correcciones', defaultMessage: 'Correcciones' },
+      permissions: [],
+      Component: () => import('./pages/CorreccionesPage'),
     });
     app.addMenuLink({
       to: 'tesoreria/aportes',

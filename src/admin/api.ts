@@ -7,6 +7,7 @@ export const UIDS = {
   user: 'plugin::users-permissions.user',
   proveedor: 'api::proveedor.proveedor',
   pago: 'api::pago.pago',
+  correccion: 'api::correccion.correccion',
   cuenta: 'api::cuenta.cuenta',
   aporte: 'api::aporte.aporte',
   espontaneo: 'api::espontaneo.espontaneo',
@@ -74,7 +75,16 @@ export function useMovimientosApi(recurso: string) {
   };
 }
 
+export function useMovimientosCorregibles() {
+  const { get } = useFetchClient();
+  return async () => {
+    const { data } = await get('/ong/correcciones/movimientos');
+    return data.data as Doc[];
+  };
+}
+
 export const usePagosApi = () => useMovimientosApi('pagos');
+export const useCorreccionesApi = () => useMovimientosApi('correcciones');
 
 export type Track = (uid: string, documentId: string) => void;
 

@@ -269,6 +269,7 @@ export enum TipoMovimiento {
     type: TipoMovimiento;
     date: Date | string;
     description: string;
+    bloqueado: boolean; // default false
   }
 ```
 - **Entity:**
@@ -281,6 +282,7 @@ export enum TipoMovimiento {
           varchar type "enum: DEBE | HABER"
           timestamp date
           text description
+          boolean bloqueado "default false"
       }
       MOVIMIENTO ||--|| CORRECCION : "asociado a"
       MOVIMIENTO ||--|| CORRECCION : "asociado al movimiento"

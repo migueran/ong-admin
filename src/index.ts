@@ -5,7 +5,8 @@ import { assertEditable, assertEsUltimo, MOVIMIENTO } from './utils/movimientos'
 const { ValidationError } = errors;
 const PAGO = 'api::pago.pago';
 const INGRESOS = ['api::aporte.aporte', 'api::espontaneo.espontaneo', 'api::recibo.recibo'];
-const CON_MOVIMIENTO = [PAGO, ...INGRESOS];
+const CORRECCION = 'api::correccion.correccion';
+const CON_MOVIMIENTO = [PAGO, CORRECCION, ...INGRESOS];
 const PROVEEDOR = 'api::proveedor.proveedor';
 
 export default {
@@ -33,6 +34,14 @@ export default {
       prefix: '/ong',
       routes: [
         ...rutas('pago', 'pagos'),
+        ...rutas('correccion', 'correcciones'),
+        {
+          method: 'GET' as const,
+          path: '/correcciones/movimientos',
+          handler: 'correccion.movimientos',
+          config: { policies },
+          info: { apiName: 'correccion' },
+        },
         ...rutas('aporte', 'aportes'),
         ...rutas('espontaneo', 'espontaneos'),
         ...rutas('recibo', 'recibos'),
