@@ -1,0 +1,271 @@
+import * as React from 'react';
+import { Button } from '@strapi/design-system';
+import { Plus } from '@strapi/icons';
+import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
+import { NUEVO, UIDS, errMsg, useApi, usePagosApi } from '../api';
+import type { Doc, Page as PageInfo } from '../api';
+import { ConfirmDelete, DataTable, FormModal, Pager, Select, Text, ViewModal } from '../components/Common';
+
+const hoy = () => new Date().toISOString().slice(0, 10);
+const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
+const money = (v: unknown) => `$ ${Number(v ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
+const usuario = (u?: Doc) =>
+  u ? [u.firstname, u.lastname].filter(Boolean).join(' ') || u.email || '-' : '-';
+
+const emptyProveedor = { name: '', cuit: '', domicilio: '', mail: '', phone: '', description: '' };
+type ProveedorNuevo = typeof emptyProveedor;
+
+const PagosPage = () => {
+  const api = useApi();
+  const pagosApi = usePagosApi();
+  const { toggleNotification } = useNotification();
+  const [rows, setRows] = React.useState<Doc[]>([]);
+  const [pageInfo, setPageInfo] = React.useState<PageInfo | null>(null);
+  const [page, setPage] = React.useState(1);
+  const [loading, setLoading] = React.useState(true);
+  const [proveedores, setProveedores] = React.useState<Doc[]>([]);
+  const [cuentas, setCuentas] = React.useState<Doc[]>([]);
+
+  const [editing, setEditing] = React.useState<Doc | 'nuevo' | null>(null);
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [toDelete, setToDelete] = React.useState<Doc | null>(null);
+  const [viewing, setViewing] = React.useState<Doc | null>(null);
+
+  const [proveedor, setProveedor] = React.useState('');
+  const [nuevoProv, setNuevoProv] = React.useState<ProveedorNuevo>(emptyProveedor);
+  const [cuenta, setCuenta] = React.useState('');
+  const [amount, setAmount] = React.useState('');
+  const [date, setDate] = React.useState(hoy());
+  const [nroComprobante, setNroComprobante] = React.useState('');
+  const [description, setDescription] = React.useState('');
+
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await pagosApi.list(page);
+      setRows(res.results);
+      setPageInfo(res.pagination);
+    } catch (e) {
+      toggleNotification({ type: 'danger', message: errMsg(e) });
+    } finally {
+      setLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
+
+  React.useEffect(() => {
+    load();
+  }, [load]);
+
+  React.useEffect(() => {
+    Promise.all([
+      api.list(UIDS.proveedor, { pageSize: 200, sort: 'name:ASC' }),
+      api.list(UIDS.cuenta, { pageSize: 200, sort: 'name:ASC' }),
+    ])
+      .then(([p, c]) => {
+        setProveedores(p.results);
+        setCuentas(c.results);
+      })
+      .catch((e) => toggleNotification({ type: 'danger', message: errMsg(e) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const openForm = (doc: Doc | 'nuevo') => {
+    setEditing(doc);
+    setError(null);
+    setProveedor('');
+    setNuevoProv(emptyProveedor);
+    setAmount('');
+    setDate(hoy());
+    setNroComprobante('');
+    setDescription('');
+    setCuenta(doc === 'nuevo' ? '' : doc.movimiento?.cuenta?.documentId ?? '');
+  };
+
+  const setProv = (campo: keyof ProveedorNuevo) => (v: string) => setNuevoProv((p) => ({ ...p, [campo]: v }));
+
+  const save = async () => {
+    if (!cuenta) return setError('Elegí una cuenta');
+    setSaving(true);
+    setError(null);
+    try {
+      if (editing === 'nuevo') {
+        if (!proveedor) throw new Error('Elegí un proveedor o creá uno nuevo');
+        if (proveedor === NUEVO && !nuevoProv.name.trim()) throw new Error('El nombre del proveedor nuevo es obligatorio');
+        if (!(Number(amount) > 0)) throw new Error('El monto debe ser mayor a cero');
+        if (!nroComprobante.trim()) throw new Error('El nro de comprobante es obligatorio');
+        if (!date) throw new Error('La fecha es obligatoria');
+        const body: Record<string, unknown> = {
+          cuenta,
+          amount: Number(amount),
+          date: new Date(`${date}T00:00:00`).toISOString(),
+          nroComprobante: nroComprobante.trim(),
+          description: description.trim() || null,
+        };
+        if (proveedor === NUEVO) {
+          body.proveedorNuevo = Object.fromEntries(
+            Object.entries(nuevoProv).map(([k, v]) => [k, v.trim() || null])
+          );
+        } else body.proveedor = proveedor;
+        await pagosApi.registrar(body);
+        const nuevos = await api.list(UIDS.proveedor, { pageSize: 200, sort: 'name:ASC' });
+        setProveedores(nuevos.results);
+      } else if (editing && cuenta !== editing.movimiento?.cuenta?.documentId) {
+        await pagosApi.cambiarCuenta(editing.documentId, cuenta);
+      }
+      toggleNotification({ type: 'success', message: 'Pago guardado' });
+      setEditing(null);
+      await load();
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleLock = async (doc: Doc) => {
+    try {
+      await api.update(UIDS.pago, doc.documentId, { bloqueado: !doc.bloqueado });
+      await load();
+    } catch (e) {
+      toggleNotification({ type: 'danger', message: errMsg(e) });
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!toDelete) return;
+    try {
+      await api.remove(UIDS.pago, toDelete.documentId);
+      toggleNotification({ type: 'success', message: 'Pago eliminado' });
+      setToDelete(null);
+      if (rows.length === 1 && page > 1) setPage(page - 1);
+      else await load();
+    } catch (e) {
+      setToDelete(null);
+      toggleNotification({ type: 'danger', message: errMsg(e) });
+    }
+  };
+
+  const cuentaOptions = cuentas.map((c) => ({ value: c.documentId, label: c.name }));
+  const esNuevo = editing === 'nuevo';
+
+  return (
+    <Page.Main>
+      <Layouts.Header
+        title="Pagos"
+        subtitle="Alta, baja y modificación de pagos a proveedores"
+        primaryAction={
+          <Button startIcon={<Plus />} onClick={() => openForm('nuevo')}>
+            Nuevo pago
+          </Button>
+        }
+      />
+      <Layouts.Content>
+        {loading ? (
+          <Page.Loading />
+        ) : (
+          <>
+            <DataTable
+              headers={['Fecha', 'Comprobante', 'Proveedor', 'Cuenta', 'Monto', 'Usuario', 'Bloqueado']}
+              rows={rows.map((doc) => ({
+                doc,
+                cells: [
+                  fecha(doc.date),
+                  doc.nroComprobante,
+                  doc.proveedor?.name ?? '-',
+                  doc.movimiento?.cuenta?.name ?? '-',
+                  money(doc.movimiento?.amount),
+                  usuario(doc.movimiento?.user),
+                  doc.bloqueado ? 'Sí' : 'No',
+                ],
+              }))}
+              onView={setViewing}
+              onEdit={openForm}
+              onDelete={setToDelete}
+              onToggleLock={toggleLock}
+            />
+            <Pager page={pageInfo} onChange={setPage} />
+          </>
+        )}
+      </Layouts.Content>
+
+      <FormModal
+        open={editing !== null}
+        title={esNuevo ? 'Nuevo pago' : 'Editar pago (solo cuenta)'}
+        saving={saving}
+        error={error}
+        onClose={() => setEditing(null)}
+        onSubmit={save}
+      >
+        {esNuevo && (
+          <>
+            <Select
+              label="Proveedor"
+              required
+              value={proveedor}
+              onChange={setProveedor}
+              options={[
+                ...proveedores.map((p) => ({ value: p.documentId, label: p.name })),
+                { value: NUEVO, label: '➕ Crear proveedor nuevo…' },
+              ]}
+            />
+            {proveedor === NUEVO && (
+              <>
+                <Text label="Nombre del proveedor nuevo" required value={nuevoProv.name} onChange={setProv('name')} />
+                <Text label="CUIT" value={nuevoProv.cuit} onChange={setProv('cuit')} />
+                <Text label="Domicilio" multiline value={nuevoProv.domicilio} onChange={setProv('domicilio')} />
+                <Text label="Mail" value={nuevoProv.mail} onChange={setProv('mail')} />
+                <Text label="Teléfono" value={nuevoProv.phone} onChange={setProv('phone')} />
+                <Text label="Descripción" multiline value={nuevoProv.description} onChange={setProv('description')} />
+              </>
+            )}
+          </>
+        )}
+        <Select label="Cuenta" required value={cuenta} onChange={setCuenta} options={cuentaOptions} />
+        {esNuevo ? (
+          <>
+            <Text label="Monto (ARS)" required type="number" value={amount} onChange={setAmount} />
+            <Text label="Fecha" required type="date" value={date} onChange={setDate} />
+            <Text label="Nro de comprobante" required value={nroComprobante} onChange={setNroComprobante} />
+            <Text label="Descripción" multiline value={description} onChange={setDescription} />
+          </>
+        ) : (
+          editing && (
+            <Text
+              label="Saldo"
+              value={money(editing.movimiento?.saldo)}
+              onChange={() => undefined}
+            />
+          )
+        )}
+      </FormModal>
+
+      <ViewModal
+        open={viewing !== null}
+        title={`Pago ${viewing?.nroComprobante ?? ''}`}
+        onClose={() => setViewing(null)}
+        fields={[
+          ['Fecha', fecha(viewing?.date)],
+          ['Comprobante', viewing?.nroComprobante],
+          ['Proveedor', viewing?.proveedor?.name],
+          ['Cuenta', viewing?.movimiento?.cuenta?.name],
+          ['Monto', money(viewing?.movimiento?.amount)],
+          ['Saldo', money(viewing?.movimiento?.saldo)],
+          ['Usuario', usuario(viewing?.movimiento?.user)],
+          ['Descripción', viewing?.description],
+          ['Bloqueado', viewing?.bloqueado ? 'Sí' : 'No'],
+        ]}
+      />
+
+      <ConfirmDelete
+        open={toDelete !== null}
+        message={`¿Eliminar el pago "${toDelete?.nroComprobante ?? ''}" y su movimiento?`}
+        onCancel={() => setToDelete(null)}
+        onConfirm={confirmDelete}
+      />
+    </Page.Main>
+  );
+};
+
+export default PagosPage;

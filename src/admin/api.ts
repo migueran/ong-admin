@@ -5,6 +5,9 @@ export const UIDS = {
   grupo: 'api::grupo.grupo',
   socio: 'api::socio.socio',
   user: 'plugin::users-permissions.user',
+  proveedor: 'api::proveedor.proveedor',
+  pago: 'api::pago.pago',
+  cuenta: 'api::cuenta.cuenta',
 } as const;
 
 export type Doc = { id: number; documentId: string; [campo: string]: any };
@@ -48,6 +51,25 @@ export function useApi() {
 }
 
 export type Api = ReturnType<typeof useApi>;
+
+// Endpoints propios de pagos (montados en src/index.ts), autenticados con la sesión del panel.
+export function usePagosApi() {
+  const { get, post, put } = useFetchClient();
+  return {
+    async list(page: number) {
+      const { data } = await get(`/ong/pagos?page=${page}`);
+      return data as { results: Doc[]; pagination: Page };
+    },
+    async registrar(body: Record<string, unknown>) {
+      const { data } = await post('/ong/pagos', body);
+      return data.data as Doc;
+    },
+    async cambiarCuenta(documentId: string, cuenta: string) {
+      const { data } = await put(`/ong/pagos/${documentId}/cuenta`, { cuenta });
+      return data.data as Doc;
+    },
+  };
+}
 export type Track = (uid: string, documentId: string) => void;
 
 // Sin transacción entre llamadas HTTP: ante un fallo se eliminan los registros creados en este envío.

@@ -109,7 +109,7 @@ export enum TipoMovimiento {
     amount: number;
     currency: Currency;
     saldo: number;
-    userId: User['id'];
+    userId: AdminUser['id']; // usuario admin logueado
   }
 ```
 - **Entity:**
@@ -123,7 +123,7 @@ export enum TipoMovimiento {
           decimal amount
           varchar currency "enum: ARS | USS"
           decimal saldo
-          int user_id FK
+          int user_id FK "admin::user"
       }
       CUENTA ||--o{ MOVIMIENTO : "asociado a"
 ```
@@ -208,6 +208,7 @@ export enum TipoMovimiento {
     mail: string;
     phone: string;
     description: string;
+    bloqueado: boolean; // default false
   }
 ```
 - **Entity:**
@@ -221,6 +222,7 @@ export enum TipoMovimiento {
           text mail
           text phone
           text description
+          boolean bloqueado "default false"
       }
 ```
 ### Pago
@@ -233,6 +235,7 @@ export enum TipoMovimiento {
     movimientoId: Movimiento['id'];
     date: Date | string;
     description: string;
+    bloqueado: boolean; // default false
   }
 ```
 - **Entity:**
@@ -245,6 +248,7 @@ export enum TipoMovimiento {
           int movimiento_id FK
           timestamp date
           text description
+          boolean bloqueado "default false"
       }
       PROVEEDOR ||--o{ PAGO : "asociado a"
       MOVIMIENTO ||--|| PAGO : "asociado a"

@@ -713,10 +713,7 @@ export interface ApiMovimientoMovimiento extends Struct.CollectionTypeSchema {
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    user: Schema.Attribute.Relation<
-      'manyToOne',
-      'plugin::users-permissions.user'
-    > &
+    user: Schema.Attribute.Relation<'manyToOne', 'admin::user'> &
       Schema.Attribute.Required;
   };
 }
@@ -732,6 +729,7 @@ export interface ApiPagoPago extends Struct.CollectionTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
+    bloqueado: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -769,6 +767,7 @@ export interface ApiProveedorProveedor extends Struct.CollectionTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
+    bloqueado: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;

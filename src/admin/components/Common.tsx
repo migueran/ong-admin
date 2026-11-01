@@ -19,7 +19,7 @@ import {
   Tr,
   Typography,
 } from '@strapi/design-system';
-import { Pencil, Trash } from '@strapi/icons';
+import { Eye, Lock, Pencil, Trash } from '@strapi/icons';
 import type { AreaValue, Doc, GrupoValue, Page } from '../api';
 import { NUEVO } from '../api';
 
@@ -29,19 +29,21 @@ export const Text = ({
   onChange,
   required,
   multiline,
+  type,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   required?: boolean;
   multiline?: boolean;
+  type?: string;
 }) => (
   <Field.Root width="100%" required={required}>
     <Field.Label>{label}</Field.Label>
     {multiline ? (
       <Textarea value={value} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)} />
     ) : (
-      <TextInput value={value} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)} />
+      <TextInput type={type} value={value} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)} />
     )}
   </Field.Root>
 );
@@ -246,16 +248,55 @@ export const Pager = ({ page, onChange }: { page: Page | null; onChange: (p: num
   );
 };
 
+export const ViewModal = ({
+  open,
+  title,
+  fields,
+  onClose,
+}: {
+  open: boolean;
+  title: string;
+  fields: [string, React.ReactNode][];
+  onClose: () => void;
+}) => (
+  <Modal.Root open={open} onOpenChange={(o: boolean) => !o && onClose()}>
+    <Modal.Content>
+      <Modal.Header>
+        <Modal.Title>{title}</Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        <Flex direction="column" alignItems="stretch" gap={3}>
+          {fields.map(([label, value]) => (
+            <Flex key={label} direction="column" alignItems="flex-start" gap={1}>
+              <Typography variant="sigma">{label}</Typography>
+              <Typography>{value === null || value === undefined || value === '' ? '-' : value}</Typography>
+            </Flex>
+          ))}
+        </Flex>
+      </Modal.Body>
+      <Modal.Footer>
+        <Modal.Close>
+          <Button variant="tertiary">Cerrar</Button>
+        </Modal.Close>
+      </Modal.Footer>
+    </Modal.Content>
+  </Modal.Root>
+);
+
 export const DataTable = ({
   headers,
   rows,
   onEdit,
   onDelete,
+  onView,
+  onToggleLock,
 }: {
   headers: string[];
   rows: { doc: Doc; cells: React.ReactNode[] }[];
   onEdit: (doc: Doc) => void;
   onDelete: (doc: Doc) => void;
+  onView?: (doc: Doc) => void;
+  onToggleLock?: (doc: Doc) => void;
 }) => (
   <Table colCount={headers.length + 1} rowCount={rows.length}>
     <Thead>
@@ -280,12 +321,26 @@ export const DataTable = ({
           ))}
           <Td>
             <Flex gap={1}>
-              <IconButton label="Editar" onClick={() => onEdit(doc)}>
+              {onView && (
+                <IconButton label="Ver" onClick={() => onView(doc)}>
+                  <Eye />
+                </IconButton>
+              )}
+              <IconButton label="Editar" disabled={!!doc.bloqueado} onClick={() => onEdit(doc)}>
                 <Pencil />
               </IconButton>
-              <IconButton label="Eliminar" onClick={() => onDelete(doc)}>
+              <IconButton label="Eliminar" disabled={!!doc.bloqueado} onClick={() => onDelete(doc)}>
                 <Trash />
               </IconButton>
+              {onToggleLock && (
+                <IconButton
+                  label={doc.bloqueado ? 'Desbloquear' : 'Bloquear'}
+                  variant={doc.bloqueado ? 'danger-light' : 'tertiary'}
+                  onClick={() => onToggleLock(doc)}
+                >
+                  <Lock />
+                </IconButton>
+              )}
             </Flex>
           </Td>
         </Tr>
