@@ -234,6 +234,7 @@ const PagosPage = () => {
           editing && (
             <Text
               label="Saldo"
+              disabled
               value={money(editing.movimiento?.saldo)}
               onChange={() => undefined}
             />

@@ -8,6 +8,9 @@ export const UIDS = {
   proveedor: 'api::proveedor.proveedor',
   pago: 'api::pago.pago',
   cuenta: 'api::cuenta.cuenta',
+  aporte: 'api::aporte.aporte',
+  espontaneo: 'api::espontaneo.espontaneo',
+  recibo: 'api::recibo.recibo',
 } as const;
 
 export type Doc = { id: number; documentId: string; [campo: string]: any };
@@ -52,24 +55,27 @@ export function useApi() {
 
 export type Api = ReturnType<typeof useApi>;
 
-// Endpoints propios de pagos (montados en src/index.ts), autenticados con la sesión del panel.
-export function usePagosApi() {
+// Endpoints propios de movimientos (montados en src/index.ts), autenticados con la sesión del panel.
+export function useMovimientosApi(recurso: string) {
   const { get, post, put } = useFetchClient();
   return {
     async list(page: number) {
-      const { data } = await get(`/ong/pagos?page=${page}`);
+      const { data } = await get(`/ong/${recurso}?page=${page}`);
       return data as { results: Doc[]; pagination: Page };
     },
     async registrar(body: Record<string, unknown>) {
-      const { data } = await post('/ong/pagos', body);
+      const { data } = await post(`/ong/${recurso}`, body);
       return data.data as Doc;
     },
     async cambiarCuenta(documentId: string, cuenta: string) {
-      const { data } = await put(`/ong/pagos/${documentId}/cuenta`, { cuenta });
+      const { data } = await put(`/ong/${recurso}/${documentId}/cuenta`, { cuenta });
       return data.data as Doc;
     },
   };
 }
+
+export const usePagosApi = () => useMovimientosApi('pagos');
+
 export type Track = (uid: string, documentId: string) => void;
 
 // Sin transacción entre llamadas HTTP: ante un fallo se eliminan los registros creados en este envío.

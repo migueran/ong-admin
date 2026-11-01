@@ -136,6 +136,7 @@ export enum TipoMovimiento {
     date: Date | string;
     description: string;
     grupoId: Grupo['id'];
+    bloqueado: boolean; // default false
   }
 ```
 - **Entity:**
@@ -147,6 +148,7 @@ export enum TipoMovimiento {
           timestamp date
           text description
           int grupo_id FK
+          boolean bloqueado "default false"
       }
       MOVIMIENTO ||--|| APORTE : "asociado a"
       GRUPO ||--o{ APORTE : "asociado a"
@@ -160,6 +162,7 @@ export enum TipoMovimiento {
     date: Date | string;
     description: string;
     aportante: string;
+    bloqueado: boolean; // default false
   }
 ```
 - **Entity:**
@@ -171,6 +174,7 @@ export enum TipoMovimiento {
           timestamp date
           text description
           text aportante
+          boolean bloqueado "default false"
       }
       MOVIMIENTO ||--|| ESPONTANEO : "asociado a"
 ```
@@ -183,6 +187,7 @@ export enum TipoMovimiento {
     movimientoId: Movimiento['id'];
     date: Date | string;
     description: string;
+    bloqueado: boolean; // default false
   }
 ```
 - **Entity:**
@@ -194,6 +199,7 @@ export enum TipoMovimiento {
           text nro_comprobante
           timestamp date
           text description
+          boolean bloqueado "default false"
       }
       MOVIMIENTO ||--|| RECIBO : "asociado a"
 ```

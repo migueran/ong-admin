@@ -41,6 +41,27 @@ export default {
       permissions: [],
       Component: () => import('./pages/PagosPage'),
     });
+    app.addMenuLink({
+      to: 'tesoreria/aportes',
+      icon: House,
+      intlLabel: { id: 'ong.menu.aportes', defaultMessage: 'Aportes' },
+      permissions: [],
+      Component: () => import('./pages/AportesPage'),
+    });
+    app.addMenuLink({
+      to: 'tesoreria/espontaneos',
+      icon: User,
+      intlLabel: { id: 'ong.menu.espontaneos', defaultMessage: 'Espontáneos' },
+      permissions: [],
+      Component: () => import('./pages/EspontaneosPage'),
+    });
+    app.addMenuLink({
+      to: 'tesoreria/recibos',
+      icon: ShoppingCart,
+      intlLabel: { id: 'ong.menu.recibos', defaultMessage: 'Recibos' },
+      permissions: [],
+      Component: () => import('./pages/RecibosPage'),
+    });
   },
   bootstrap() {},
 };

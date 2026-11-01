@@ -4,6 +4,8 @@ import { assertEditable, assertEsUltimo, MOVIMIENTO } from './utils/movimientos'
 
 const { ValidationError } = errors;
 const PAGO = 'api::pago.pago';
+const INGRESOS = ['api::aporte.aporte', 'api::espontaneo.espontaneo', 'api::recibo.recibo'];
+const CON_MOVIMIENTO = [PAGO, ...INGRESOS];
 const PROVEEDOR = 'api::proveedor.proveedor';
 
 export default {
@@ -11,37 +13,46 @@ export default {
     // Las rutas de api::* siempre son content-api; estas se montan como rutas de admin
     // para autenticarse con la sesión del panel (ctx.state.user = admin logueado).
     const policies = ['admin::isAuthenticatedAdmin'];
-    const info = { apiName: 'pago' };
+    const rutas = (api: string, plural: string) => {
+      const info = { apiName: api };
+      const handler = (accion: string) => `${api}.${accion}`;
+      return [
+        { method: 'GET' as const, path: `/${plural}`, handler: handler('listado'), config: { policies }, info },
+        { method: 'POST' as const, path: `/${plural}`, handler: handler('registrar'), config: { policies }, info },
+        {
+          method: 'PUT' as const,
+          path: `/${plural}/:documentId/cuenta`,
+          handler: handler('cambiarCuenta'),
+          config: { policies },
+          info,
+        },
+      ];
+    };
     strapi.server.routes({
       type: 'admin',
       prefix: '/ong',
       routes: [
-        { method: 'GET', path: '/pagos', handler: 'pago.listado', config: { policies }, info },
-        { method: 'POST', path: '/pagos', handler: 'pago.registrar', config: { policies }, info },
-        {
-          method: 'PUT',
-          path: '/pagos/:documentId/cuenta',
-          handler: 'pago.cambiarCuenta',
-          config: { policies },
-          info,
-        },
+        ...rutas('pago', 'pagos'),
+        ...rutas('aporte', 'aportes'),
+        ...rutas('espontaneo', 'espontaneos'),
+        ...rutas('recibo', 'recibos'),
       ],
     });
 
     strapi.documents.use(async (context, next) => {
       const { uid, action, params } = context as any;
-      if (uid !== PAGO && uid !== PROVEEDOR) return next();
+      if (uid !== PROVEEDOR && !CON_MOVIMIENTO.includes(uid)) return next();
       if (action !== 'update' && action !== 'delete') return next();
 
       const existente = await strapi.db.query(uid).findOne({
         where: { documentId: params.documentId },
-        populate: uid === PAGO ? { movimiento: { populate: { cuenta: true } } } : undefined,
+        populate: uid !== PROVEEDOR ? { movimiento: { populate: { cuenta: true } } } : undefined,
       });
       if (!existente) return next();
 
       if (action === 'update') {
-        // El pago solo admite cambiar bloqueado; la cuenta se cambia por su endpoint propio.
-        assertEditable(existente, params.data, uid === PAGO ? ['bloqueado'] : null);
+        // Los detalles de movimiento solo admiten cambiar bloqueado; la cuenta se cambia por su endpoint propio.
+        assertEditable(existente, params.data, uid !== PROVEEDOR ? ['bloqueado'] : null);
         return next();
       }
 

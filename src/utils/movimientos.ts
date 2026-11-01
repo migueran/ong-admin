@@ -94,3 +94,92 @@ export function enCola<T>(fn: () => Promise<T>): Promise<T> {
   cola = resultado.catch(() => undefined);
   return resultado;
 }
+
+export const texto = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+
+export async function getCuenta(value: unknown) {
+  const where = refWhere(value);
+  if (!where) throw new ValidationError('cuenta es obligatoria');
+  const cuenta = await strapi.db.query('api::cuenta.cuenta').findOne({ where });
+  if (!cuenta) throw new ValidationError('cuenta no existe');
+  return cuenta;
+}
+
+type DatosMovimiento = { cuenta: unknown; amount: unknown; date: unknown; type: TipoMovimiento };
+
+export function validarMovimiento(m: { amount: unknown; date: unknown }) {
+  const amount = Number(m.amount);
+  if (!(amount > 0)) throw new ValidationError('amount debe ser mayor a cero');
+  if (typeof m.date !== 'string' || Number.isNaN(Date.parse(m.date))) {
+    throw new ValidationError('date es obligatoria');
+  }
+  return { amount, date: m.date };
+}
+
+// Crea el movimiento y su detalle en una transacción. currency y user los fija el servidor.
+// `crearDetalle` recibe el movimiento creado y debe devolver el detalle; el llamador
+// puede hacer otras altas (p. ej. un proveedor) dentro de la misma transacción.
+export function registrarDetalle<T>(
+  user: { id: number } | undefined,
+  datos: DatosMovimiento,
+  crearDetalle: (movimiento: { documentId: string }) => Promise<T>
+) {
+  if (!user?.id) throw new ValidationError('Usuario no autenticado');
+  const { amount, date } = validarMovimiento(datos);
+  return strapi.db.transaction(async () => {
+    const cuenta = await getCuenta(datos.cuenta);
+    const movimiento = await strapi.service(MOVIMIENTO_UID).create({
+      data: { date, type: datos.type, amount, currency: 'ARS', cuenta: cuenta.id, user: user.id },
+    });
+    return crearDetalle(movimiento);
+  });
+}
+
+// Solo cambia la cuenta: se recrea el movimiento para que sea el último de la cuenta destino.
+export function cambiarCuentaDetalle(uid: string, documentId: string, cuentaRef: unknown, populate: object) {
+  return enCola(() =>
+    strapi.db.transaction(async () => {
+      const detalle = await strapi.db.query(uid).findOne({
+        where: { documentId },
+        populate: { movimiento: { populate: { cuenta: true, user: true } } },
+      });
+      if (!detalle) throw new ValidationError('registro no existe');
+      if (detalle.bloqueado) throw new ValidationError('El registro está bloqueado y no puede modificarse');
+
+      const actual = detalle.movimiento;
+      const destino = await getCuenta(cuentaRef);
+      if (destino.id !== actual.cuenta.id) {
+        await assertEsUltimo(actual, actual.cuenta.id);
+        const saldo = await calcularSaldo(destino.id, actual.type, Number(actual.amount));
+        const nuevo = await strapi.documents(MOVIMIENTO_UID).create({
+          data: {
+            date: actual.date,
+            type: actual.type,
+            amount: actual.amount,
+            currency: actual.currency,
+            cuenta: destino.id,
+            user: actual.user.id,
+            saldo,
+          },
+        });
+        await strapi.db.query(uid).update({ where: { id: detalle.id }, data: { movimiento: nuevo.id } });
+        await strapi.documents(MOVIMIENTO_UID).delete({ documentId: actual.documentId });
+      }
+      return strapi.documents(uid as any).findOne({ documentId, populate: populate as any });
+    })
+  );
+}
+
+export function listadoDetalle(uid: string, page: number, populate: object, pageSize = 10) {
+  return strapi.db.query(uid).findPage({
+    page,
+    pageSize,
+    orderBy: { date: 'desc' },
+    populate: {
+      ...populate,
+      movimiento: {
+        populate: { cuenta: true, user: { select: ['id', 'firstname', 'lastname', 'email'] } },
+      },
+    },
+  });
+}

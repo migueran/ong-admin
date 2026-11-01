@@ -30,6 +30,7 @@ export const Text = ({
   required,
   multiline,
   type,
+  disabled,
 }: {
   label: string;
   value: string;
@@ -37,13 +38,14 @@ export const Text = ({
   required?: boolean;
   multiline?: boolean;
   type?: string;
+  disabled?: boolean;
 }) => (
   <Field.Root width="100%" required={required}>
     <Field.Label>{label}</Field.Label>
     {multiline ? (
-      <Textarea value={value} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)} />
+      <Textarea disabled={disabled} value={value} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)} />
     ) : (
-      <TextInput type={type} value={value} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)} />
+      <TextInput disabled={disabled} type={type} value={value} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)} />
     )}
   </Field.Root>
 );
@@ -294,7 +296,7 @@ export const DataTable = ({
   headers: string[];
   rows: { doc: Doc; cells: React.ReactNode[] }[];
   onEdit: (doc: Doc) => void;
-  onDelete: (doc: Doc) => void;
+  onDelete?: (doc: Doc) => void;
   onView?: (doc: Doc) => void;
   onToggleLock?: (doc: Doc) => void;
 }) => (
@@ -329,9 +331,11 @@ export const DataTable = ({
               <IconButton label="Editar" disabled={!!doc.bloqueado} onClick={() => onEdit(doc)}>
                 <Pencil />
               </IconButton>
-              <IconButton label="Eliminar" disabled={!!doc.bloqueado} onClick={() => onDelete(doc)}>
-                <Trash />
-              </IconButton>
+              {onDelete && (
+                <IconButton label="Eliminar" disabled={!!doc.bloqueado} onClick={() => onDelete(doc)}>
+                  <Trash />
+                </IconButton>
+              )}
               {onToggleLock && (
                 <IconButton
                   label={doc.bloqueado ? 'Desbloquear' : 'Bloquear'}

@@ -13,6 +13,7 @@
     "nroComprobante": { "type": "string", "required": true },
     "date": { "type": "datetime", "required": true },
     "description": { "type": "text" },
+    "bloqueado": { "type": "boolean", "default": false },
     "movimiento": {
       "type": "relation",
       "relation": "oneToOne",
