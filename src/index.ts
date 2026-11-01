@@ -1,6 +1,6 @@
 import type { Core } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
-import { assertEditable, assertEsUltimo, MOVIMIENTO } from './utils/movimientos';
+import { assertEditable, assertEsUltimo, bajaInternaActiva, eliminarMovimiento, MOVIMIENTO } from './utils/movimientos';
 
 const { ValidationError } = errors;
 const PAGO = 'api::pago.pago';
@@ -37,6 +37,20 @@ export default {
         ...rutas('correccion', 'correcciones'),
         {
           method: 'GET' as const,
+          path: '/movimientos/reporte',
+          handler: 'movimiento.reporte',
+          config: { policies },
+          info: { apiName: 'movimiento' },
+        },
+        {
+          method: 'GET' as const,
+          path: '/movimientos/exportar',
+          handler: 'movimiento.exportar',
+          config: { policies },
+          info: { apiName: 'movimiento' },
+        },
+        {
+          method: 'GET' as const,
           path: '/correcciones/movimientos',
           handler: 'correccion.movimientos',
           config: { policies },
@@ -50,6 +64,9 @@ export default {
 
     strapi.documents.use(async (context, next) => {
       const { uid, action, params } = context as any;
+      if (uid === MOVIMIENTO && action === 'delete' && !bajaInternaActiva()) {
+        throw new ValidationError('Los movimientos no pueden eliminarse');
+      }
       if (uid !== PROVEEDOR && !CON_MOVIMIENTO.includes(uid)) return next();
       if (action !== 'update' && action !== 'delete') return next();
 
@@ -77,7 +94,7 @@ export default {
         const mov = existente.movimiento;
         if (mov) await assertEsUltimo(mov, mov.cuenta.id);
         const resultado = await next();
-        if (mov) await strapi.documents(MOVIMIENTO).delete({ documentId: mov.documentId });
+        if (mov) await eliminarMovimiento(mov.documentId);
         return resultado;
       });
     });

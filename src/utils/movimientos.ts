@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { errors } from '@strapi/utils';
 
 const { ValidationError } = errors;
@@ -46,6 +47,12 @@ export async function assertSinDetalle(movimiento: { id: number }) {
 }
 
 export const MOVIMIENTO = MOVIMIENTO_UID;
+
+// Los movimientos no pueden borrarse salvo desde flujos internos (baja de pago/corrección, cambio de cuenta).
+const bajaInterna = new AsyncLocalStorage<boolean>();
+export const bajaInternaActiva = () => bajaInterna.getStore() === true;
+export const eliminarMovimiento = (documentId: string) =>
+  bajaInterna.run(true, () => strapi.documents(MOVIMIENTO_UID).delete({ documentId }));
 
 export async function ultimoMovimiento(cuentaId: number) {
   return strapi.db
@@ -163,7 +170,7 @@ export function cambiarCuentaDetalle(uid: string, documentId: string, cuentaRef:
           },
         });
         await strapi.db.query(uid).update({ where: { id: detalle.id }, data: { movimiento: nuevo.id } });
-        await strapi.documents(MOVIMIENTO_UID).delete({ documentId: actual.documentId });
+        await eliminarMovimiento(actual.documentId);
       }
       return strapi.documents(uid as any).findOne({ documentId, populate: populate as any });
     })

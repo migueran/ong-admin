@@ -107,6 +107,13 @@ Todas las rutas protegidas requieren el encabezado:
   - `DELETE /movimientos/[id]`
     *   **Método:** `DELETE`
     *   **Autenticación Requerida:** Sí
+    *   **Nota:** siempre rechazado; los movimientos no se pueden eliminar (solo se eliminan internamente al dar de baja un pago o una corrección).
+
+  - `GET /ong/movimientos/reporte?cuenta=[documentId]&desde=YYYY-MM-DD&hasta=YYYY-MM-DD&page=[n]` (admin)
+    *   **Descripción:** movimientos paginados con `origen` (Recibo, Aporte, Espontáneo, Corrección, Pago, Sin origen), `detalle`, `debe` y `haber`.
+
+  - `GET /ong/movimientos/exportar?cuenta=&desde=&hasta=` (admin)
+    *   **Descripción:** descarga `movimientos.xlsx` con todos los movimientos filtrados.
 
 ### Aporte
   - `GET /aportes`

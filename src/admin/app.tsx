@@ -1,5 +1,5 @@
 import type { StrapiApp } from '@strapi/strapi/admin';
-import { Briefcase, Earth, House, Pencil, ShoppingCart, User } from '@strapi/icons';
+import { Book, Briefcase, Earth, House, Pencil, ShoppingCart, User } from '@strapi/icons';
 
 export default {
   config: {
@@ -47,6 +47,13 @@ export default {
       intlLabel: { id: 'ong.menu.correcciones', defaultMessage: 'Correcciones' },
       permissions: [],
       Component: () => import('./pages/CorreccionesPage'),
+    });
+    app.addMenuLink({
+      to: 'tesoreria/movimientos',
+      icon: Book,
+      intlLabel: { id: 'ong.menu.movimientos', defaultMessage: 'Movimientos' },
+      permissions: [],
+      Component: () => import('./pages/MovimientosReportePage'),
     });
     app.addMenuLink({
       to: 'tesoreria/aportes',

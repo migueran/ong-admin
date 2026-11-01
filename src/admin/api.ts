@@ -83,6 +83,29 @@ export function useMovimientosCorregibles() {
   };
 }
 
+export type FiltrosReporte = { cuenta?: string; desde?: string; hasta?: string };
+
+const filtrosQuery = (f: FiltrosReporte) =>
+  Object.entries(f)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`);
+
+export function useReporteMovimientosApi() {
+  const { get } = useFetchClient();
+  return {
+    async list(filtros: FiltrosReporte, page: number) {
+      const q = [...filtrosQuery(filtros), `page=${page}`].join('&');
+      const { data } = await get(`/ong/movimientos/reporte?${q}`);
+      return data as { results: Doc[]; pagination: Page };
+    },
+    async exportar(filtros: FiltrosReporte) {
+      const q = filtrosQuery(filtros).join('&');
+      const { data } = await get(`/ong/movimientos/exportar?${q}`, { responseType: 'blob' });
+      return data as Blob;
+    },
+  };
+}
+
 export const usePagosApi = () => useMovimientosApi('pagos');
 export const useCorreccionesApi = () => useMovimientosApi('correcciones');
 
