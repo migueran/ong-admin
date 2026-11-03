@@ -4,7 +4,8 @@ import { ChevronDown, ChevronUp, Download, Eye } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { UIDS, errMsg, useApi, useReporteMovimientosApi } from '../api';
 import type { Doc, Page as PageInfo } from '../api';
-import { Pager, Select, Text, ViewModal } from '../components/Common';
+import { Pager, ViewModal } from '../components/Common';
+import { DateInput, Select } from '../components';
 
 const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
 const money = (v: unknown) =>
@@ -150,8 +151,9 @@ const MovimientosReportePage = () => {
             onChange={filtrar(setCuenta)}
             options={[{ value: TODAS, label: 'Todas' }, ...cuentas.map((c) => ({ value: c.documentId, label: c.name }))]}
           />
-          <Text label="Desde" type="date" value={desde} onChange={filtrar(setDesde)} />
-          <Text label="Hasta" type="date" value={hasta} onChange={filtrar(setHasta)} />
+          {/* mrando //necesito un max de fecha para "Desde" y "Hasta" por defecto */}
+          <DateInput label="Desde" date={desde} setDate={filtrar(setDesde)} required={false} />
+          <DateInput label="Hasta" date={hasta} setDate={filtrar(setHasta)} required={false} />
         </Flex>
         {loading ? (
           <Page.Loading />

@@ -4,7 +4,8 @@ import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { UIDS, connect, emptyArea, errMsg, resolveArea, total, useApi, withRollback } from '../api';
 import type { AreaValue, Doc, Page as PageInfo } from '../api';
-import { AreaPicker, ConfirmDelete, DataTable, FormModal, Pager, Select, Text } from '../components/Common';
+import { AreaPicker, ConfirmDelete, DataTable, Pager, Text } from '../components/Common';
+import { FormModal, Select } from '../components';
 
 const SIN = '__sin__';
 

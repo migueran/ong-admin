@@ -4,7 +4,8 @@ import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { UIDS, errMsg, useApi, useCorreccionesApi, useMovimientosCorregibles } from '../api';
 import type { Doc, Page as PageInfo } from '../api';
-import { ConfirmDelete, DataTable, FormModal, Pager, Select, Text, ViewModal } from '../components/Common';
+import { ConfirmDelete, DataTable, Pager, Text, ViewModal } from '../components/Common';
+import { AmountInput, DateInput, FormModal, Select } from '../components';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
@@ -106,7 +107,7 @@ const CorreccionesPage = () => {
       } else if (editing && cuenta !== editing.movimiento?.cuenta?.documentId) {
         await correccionesApi.cambiarCuenta(editing.documentId, cuenta);
       }
-      toggleNotification({ type: 'success', message: 'Corrección guardada' });
+      toggleNotification({ type: 'success', message: 'Rectificación guardada' });
       setEditing(null);
       await load();
     } catch (e) {
@@ -129,7 +130,7 @@ const CorreccionesPage = () => {
     if (!toDelete) return;
     try {
       await api.remove(UIDS.correccion, toDelete.documentId);
-      toggleNotification({ type: 'success', message: 'Corrección eliminada' });
+      toggleNotification({ type: 'success', message: 'Rectificación eliminada' });
       setToDelete(null);
       if (rows.length === 1 && page > 1) setPage(page - 1);
       else await load();
@@ -144,11 +145,11 @@ const CorreccionesPage = () => {
   return (
     <Page.Main>
       <Layouts.Header
-        title="Correcciones"
-        subtitle="Alta, baja y modificación de correcciones de movimientos"
+        title="Rectificaciones"
+        subtitle="Alta, baja y modificación de rectificaciones de movimientos"
         primaryAction={
           <Button startIcon={<Plus />} onClick={() => openForm('nuevo')}>
-            Nueva corrección
+            Nueva rectificación
           </Button>
         }
       />
@@ -183,7 +184,7 @@ const CorreccionesPage = () => {
 
       <FormModal
         open={editing !== null}
-        title={esNuevo ? 'Nueva corrección' : 'Editar corrección (solo cuenta)'}
+        title={esNuevo ? 'Nueva rectificación' : 'Editar rectificación (solo cuenta)'}
         saving={saving}
         error={error}
         onClose={() => setEditing(null)}
@@ -192,7 +193,7 @@ const CorreccionesPage = () => {
         {esNuevo && (
           <>
             <Select
-              label="Movimiento a corregir"
+              label="Movimiento a Rectificar"
               required
               value={corregido}
               onChange={setCorregido}
@@ -210,9 +211,8 @@ const CorreccionesPage = () => {
         />
         {esNuevo ? (
           <>
-            <Text label="Monto" required type="number" value={amount} onChange={setAmount} />
-            <Text label="Moneda" disabled value="ARS" onChange={() => undefined} />
-            <Text label="Fecha" required type="date" value={date} onChange={setDate} />
+            <AmountInput amount={amount} onChange={setAmount} required />
+            <DateInput date={date} setDate={setDate} required/>
             <Text label="Descripción" multiline value={description} onChange={setDescription} />
           </>
         ) : (
@@ -224,11 +224,11 @@ const CorreccionesPage = () => {
 
       <ViewModal
         open={viewing !== null}
-        title="Corrección"
+        title="rectificación"
         onClose={() => setViewing(null)}
         fields={[
           ['Fecha', fecha(viewing?.date)],
-          ['Movimiento corregido', movLabel(viewing?.movimientoCorregido)],
+          ['Movimiento rectificado', movLabel(viewing?.movimientoCorregido)],
           ['Tipo', tipo(viewing?.type)],
           ['Cuenta', viewing?.movimiento?.cuenta?.name],
           ['Monto', money(viewing?.movimiento?.amount)],
@@ -242,7 +242,7 @@ const CorreccionesPage = () => {
 
       <ConfirmDelete
         open={toDelete !== null}
-        message="¿Eliminar la corrección y su movimiento?"
+        message="¿Eliminar la rectificación y su movimiento?" //mrando //borrar esta opcion
         onCancel={() => setToDelete(null)}
         onConfirm={confirmDelete}
       />

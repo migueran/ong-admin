@@ -4,7 +4,8 @@ import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { UIDS, errMsg, total, useApi } from '../api';
 import type { Doc, Page as PageInfo } from '../api';
-import { ConfirmDelete, DataTable, FormModal, Pager, Text } from '../components/Common';
+import { ConfirmDelete, DataTable, Pager, Text } from '../components/Common';
+import { FormModal } from '../components';
 
 const AreasPage = () => {
   const api = useApi();

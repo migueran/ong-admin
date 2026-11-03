@@ -4,7 +4,8 @@ import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { UIDS, errMsg, useApi, useMovimientosApi } from '../api';
 import type { Doc, Page as PageInfo } from '../api';
-import { DataTable, FormModal, Pager, Select, Text, ViewModal } from './Common';
+import { DataTable, Pager, Text, ViewModal } from './Common';
+import { AmountInput, DateInput, FormModal, Select } from './index';
 
 export type Campo = {
   key: string;
@@ -228,8 +229,8 @@ const IngresoPage = ({
               onChange={setCuenta}
               options={cuentas.map((c) => ({ value: c.documentId, label: c.name }))}
             />
-            <Text label="Monto (ARS)" required type="number" value={amount} onChange={setAmount} />
-            <Text label="Fecha" required type="date" value={date} onChange={setDate} />
+            <AmountInput amount={amount} onChange={setAmount} required />
+            <DateInput date={date} setDate={setDate} required />
             <Text label="Descripción" multiline value={description} onChange={setDescription} />
           </>
         ) : (

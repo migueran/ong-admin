@@ -4,7 +4,8 @@ import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { UIDS, errMsg, useApi } from '../api';
 import type { Doc, Page as PageInfo } from '../api';
-import { ConfirmDelete, DataTable, FormModal, Pager, Text, ViewModal } from '../components/Common';
+import { ConfirmDelete, DataTable, Pager, Text, ViewModal } from '../components/Common';
+import { FormModal } from '../components';
 
 const CAMPOS = ['name', 'cuit', 'domicilio', 'mail', 'phone', 'description'] as const;
 type Form = Record<(typeof CAMPOS)[number], string>;

@@ -4,7 +4,8 @@ import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { NUEVO, UIDS, errMsg, useApi, usePagosApi } from '../api';
 import type { Doc, Page as PageInfo } from '../api';
-import { ConfirmDelete, DataTable, FormModal, Pager, Select, Text, ViewModal } from '../components/Common';
+import { ConfirmDelete, DataTable, Pager, Text, ViewModal} from '../components/Common';
+import { AmountInput, DateInput, FormModal, Select } from '../components';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
@@ -225,8 +226,8 @@ const PagosPage = () => {
         <Select label="Cuenta" required value={cuenta} onChange={setCuenta} options={cuentaOptions} />
         {esNuevo ? (
           <>
-            <Text label="Monto (ARS)" required type="number" value={amount} onChange={setAmount} />
-            <Text label="Fecha" required type="date" value={date} onChange={setDate} />
+            <AmountInput amount={amount} onChange={setAmount} required />
+            <DateInput date={date} setDate={setDate} required/>
             <Text label="Nro de comprobante" required value={nroComprobante} onChange={setNroComprobante} />
             <Text label="Descripción" multiline value={description} onChange={setDescription} />
           </>

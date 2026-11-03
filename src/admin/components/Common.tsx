@@ -1,14 +1,11 @@
 import * as React from 'react';
 import {
-  Alert,
   Button,
   Dialog,
   Field,
   Flex,
   IconButton,
   Modal,
-  SingleSelect,
-  SingleSelectOption,
   Table,
   Tbody,
   Td,
@@ -22,6 +19,7 @@ import {
 import { Eye, Lock, Pencil, Trash } from '@strapi/icons';
 import type { AreaValue, Doc, GrupoValue, Page } from '../api';
 import { NUEVO } from '../api';
+import { Select } from './Select';
 
 export const Text = ({
   label,
@@ -50,36 +48,36 @@ export const Text = ({
   </Field.Root>
 );
 
-export const Select = ({
-  label,
-  value,
-  onChange,
-  options,
-  required,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  options: { value: string; label: string }[];
-  required?: boolean;
-  placeholder?: string;
-}) => (
-  <Field.Root width="100%" required={required}>
-    <Field.Label>{label}</Field.Label>
-    <SingleSelect
-      value={value || undefined}
-      placeholder={placeholder ?? 'Seleccionar…'}
-      onChange={(v: string | number) => onChange(String(v))}
-    >
-      {options.map((o) => (
-        <SingleSelectOption key={o.value} value={o.value}>
-          {o.label}
-        </SingleSelectOption>
-      ))}
-    </SingleSelect>
-  </Field.Root>
-);
+// export const Select = ({
+//   label,
+//   value,
+//   onChange,
+//   options,
+//   required,
+//   placeholder,
+// }: {
+//   label: string;
+//   value: string;
+//   onChange: (v: string) => void;
+//   options: { value: string; label: string }[];
+//   required?: boolean;
+//   placeholder?: string;
+// }) => (
+//   <Field.Root width="100%" required={required}>
+//     <Field.Label>{label}</Field.Label>
+//     <SingleSelect
+//       value={value || undefined}
+//       placeholder={placeholder ?? 'Seleccionar…'}
+//       onChange={(v: string | number) => onChange(String(v))}
+//     >
+//       {options.map((o) => (
+//         <SingleSelectOption key={o.value} value={o.value}>
+//           {o.label}
+//         </SingleSelectOption>
+//       ))}
+//     </SingleSelect>
+//   </Field.Root>
+// );
 
 export const AreaPicker = ({
   areas,
@@ -158,49 +156,49 @@ export const GrupoPicker = ({
   </Flex>
 );
 
-export const FormModal = ({
-  open,
-  title,
-  saving,
-  error,
-  onClose,
-  onSubmit,
-  children,
-}: {
-  open: boolean;
-  title: string;
-  saving: boolean;
-  error: string | null;
-  onClose: () => void;
-  onSubmit: () => void;
-  children: React.ReactNode;
-}) => (
-  <Modal.Root open={open} onOpenChange={(o: boolean) => !o && onClose()}>
-    <Modal.Content>
-      <Modal.Header>
-        <Modal.Title>{title}</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <Flex direction="column" alignItems="stretch" gap={4}>
-          {error && (
-            <Alert variant="danger" closeLabel="Cerrar" onClose={() => undefined}>
-              {error}
-            </Alert>
-          )}
-          {children}
-        </Flex>
-      </Modal.Body>
-      <Modal.Footer>
-        <Modal.Close>
-          <Button variant="tertiary">Cancelar</Button>
-        </Modal.Close>
-        <Button loading={saving} onClick={onSubmit}>
-          Guardar
-        </Button>
-      </Modal.Footer>
-    </Modal.Content>
-  </Modal.Root>
-);
+// export const FormModal = ({
+//   open,
+//   title,
+//   saving,
+//   error,
+//   onClose,
+//   onSubmit,
+//   children,
+// }: {
+//   open: boolean;
+//   title: string;
+//   saving: boolean;
+//   error: string | null;
+//   onClose: () => void;
+//   onSubmit: () => void;
+//   children: React.ReactNode;
+// }) => (
+//   <Modal.Root open={open} onOpenChange={(o: boolean) => !o && onClose()}>
+//     <Modal.Content>
+//       <Modal.Header>
+//         <Modal.Title>{title}</Modal.Title>
+//       </Modal.Header>
+//       <Modal.Body>
+//         <Flex direction="column" alignItems="stretch" gap={4}>
+//           {error && (
+//             <Alert variant="danger" closeLabel="Cerrar" onClose={() => undefined}>
+//               {error}
+//             </Alert>
+//           )}
+//           {children}
+//         </Flex>
+//       </Modal.Body>
+//       <Modal.Footer>
+//         <Modal.Close>
+//           <Button variant="tertiary">Cancelar</Button>
+//         </Modal.Close>
+//         <Button loading={saving} onClick={onSubmit}>
+//           Guardar
+//         </Button>
+//       </Modal.Footer>
+//     </Modal.Content>
+//   </Modal.Root>
+// );
 
 export const ConfirmDelete = ({
   open,
