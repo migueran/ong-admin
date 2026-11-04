@@ -1,6 +1,27 @@
-import { AmountInput } from './amount';
-import { DateInput } from './date';
+import { AmountInput } from './Amount';
+import { DateInput } from './Date';
 import { FormModal } from './FormModal';
+import { Pager } from './Pager';
 import { Select } from './Select';
+import { ViewModal } from './ViewModal';
+import { DataTable } from './DataTable';
+import { ConfirmDelete } from './ConfirmDelete';
+import { Text } from './Text';
+import { TextMultiline } from './TextMultiline';
+import { AreaPicker } from './AreaPicker';
+import { GrupoPicker } from './GrupoPicker';
 
-export { AmountInput, DateInput, FormModal, Select };
+export {
+  AmountInput,
+  AreaPicker,
+  ConfirmDelete,
+  DataTable,
+  DateInput,
+  FormModal,
+  GrupoPicker,
+  Pager,
+  Select,
+  ViewModal,
+  Text,
+  TextMultiline
+};

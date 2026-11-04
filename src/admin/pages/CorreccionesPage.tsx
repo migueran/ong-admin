@@ -4,8 +4,18 @@ import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { UIDS, errMsg, useApi, useCorreccionesApi, useMovimientosCorregibles } from '../api';
 import type { Doc, Page as PageInfo } from '../api';
-import { ConfirmDelete, DataTable, Pager, Text, ViewModal } from '../components/Common';
-import { AmountInput, DateInput, FormModal, Select } from '../components';
+import {
+  AmountInput,
+  ConfirmDelete,
+  DataTable,
+  DateInput,
+  FormModal,
+  Pager,
+   Select,
+  Text,
+  TextMultiline,
+  ViewModal
+} from '../components';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
@@ -213,7 +223,8 @@ const CorreccionesPage = () => {
           <>
             <AmountInput amount={amount} onChange={setAmount} required />
             <DateInput date={date} setDate={setDate} required/>
-            <Text label="Descripción" multiline value={description} onChange={setDescription} />
+            {/* <Text label="Descripción" multiline value={description} onChange={setDescription} /> */}
+            <TextMultiline label="Descripción" value={description} onChange={setDescription} />
           </>
         ) : (
           editing && (

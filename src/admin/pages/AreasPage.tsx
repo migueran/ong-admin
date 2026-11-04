@@ -4,8 +4,7 @@ import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { UIDS, errMsg, total, useApi } from '../api';
 import type { Doc, Page as PageInfo } from '../api';
-import { ConfirmDelete, DataTable, Pager, Text } from '../components/Common';
-import { FormModal } from '../components';
+import { ConfirmDelete, DataTable, FormModal, Pager, Text, TextMultiline } from '../components';
 
 const AreasPage = () => {
   const api = useApi();
@@ -131,7 +130,8 @@ const AreasPage = () => {
         onSubmit={save}
       >
         <Text label="Nombre" required value={name} onChange={setName} />
-        <Text label="Descripción" multiline value={description} onChange={setDescription} />
+        <TextMultiline label="Descripción" value={description} onChange={setDescription} />
+        {/* <Text label="Descripción" multiline value={description} onChange={setDescription} /> */}
       </FormModal>
 
       <ConfirmDelete

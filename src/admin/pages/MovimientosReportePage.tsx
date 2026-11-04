@@ -4,8 +4,7 @@ import { ChevronDown, ChevronUp, Download, Eye } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { UIDS, errMsg, useApi, useReporteMovimientosApi } from '../api';
 import type { Doc, Page as PageInfo } from '../api';
-import { Pager, ViewModal } from '../components/Common';
-import { DateInput, Select } from '../components';
+import { DateInput, Pager, Select, ViewModal, TextMultiline } from '../components';
 
 const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
 const money = (v: unknown) =>

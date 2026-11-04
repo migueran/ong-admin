@@ -4,8 +4,7 @@ import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { UIDS, errMsg, useApi } from '../api';
 import type { Doc, Page as PageInfo } from '../api';
-import { ConfirmDelete, DataTable, Pager, Text, ViewModal } from '../components/Common';
-import { FormModal } from '../components';
+import { ConfirmDelete, DataTable, FormModal, Pager, ViewModal, Text, TextMultiline } from '../components';
 
 const CAMPOS = ['name', 'cuit', 'domicilio', 'mail', 'phone', 'description'] as const;
 type Form = Record<(typeof CAMPOS)[number], string>;
@@ -137,10 +136,11 @@ const ProveedoresPage = () => {
       >
         <Text label="Nombre" required value={form.name} onChange={set('name')} />
         <Text label="CUIT" value={form.cuit} onChange={set('cuit')} />
-        <Text label="Domicilio" multiline value={form.domicilio} onChange={set('domicilio')} />
+        <Text label="Domicilio" value={form.domicilio} onChange={set('domicilio')} />
         <Text label="Mail" value={form.mail} onChange={set('mail')} />
         <Text label="Teléfono" value={form.phone} onChange={set('phone')} />
-        <Text label="Descripción" multiline value={form.description} onChange={set('description')} />
+        <TextMultiline label="Descripción" value={form.description} onChange={set('description')} />
+        {/* <Text label="Descripción" multiline value={form.description} onChange={set('description')} /> */}
       </FormModal>
 
       <ViewModal

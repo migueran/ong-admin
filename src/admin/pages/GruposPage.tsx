@@ -4,8 +4,16 @@ import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { UIDS, connect, emptyArea, errMsg, resolveArea, total, useApi, withRollback } from '../api';
 import type { AreaValue, Doc, Page as PageInfo } from '../api';
-import { AreaPicker, ConfirmDelete, DataTable, Pager, Text } from '../components/Common';
-import { FormModal, Select } from '../components';
+import {
+  AreaPicker,
+  ConfirmDelete,
+  DataTable,
+  FormModal,
+  Select,
+  Pager,
+  Text,
+  TextMultiline
+} from '../components';
 
 const SIN = '__sin__';
 
@@ -199,8 +207,13 @@ const GruposPage = () => {
         onSubmit={save}
       >
         <Text label="Nombre" required value={name} onChange={setName} />
-        <Text label="Descripción" multiline value={description} onChange={setDescription} />
-        <Text label="Ubicación" multiline value={ubicacion} onChange={setUbicacion} />
+        {/* <Text label="Descripción" multiline value={description} onChange={setDescription} /> */}
+        <TextMultiline
+          label="Descripción"
+          value={description}
+          onChange={setDescription}
+        />
+        <Text label="Ubicación" value={ubicacion} onChange={setUbicacion} />
         <AreaPicker areas={areas} value={area} onChange={setArea} />
         {editing !== 'nuevo' && editing !== null && (
           <>

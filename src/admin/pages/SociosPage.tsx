@@ -4,8 +4,7 @@ import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { UIDS, connect, emptyGrupo, errMsg, resolveGrupo, total, useApi, withRollback } from '../api';
 import type { Doc, GrupoValue, Page as PageInfo, Params } from '../api';
-import { ConfirmDelete, DataTable, GrupoPicker, Pager, Text } from '../components/Common';
-import { FormModal, Select } from '../components';
+import { ConfirmDelete, DataTable, FormModal, GrupoPicker, Pager, Select, Text, TextMultiline } from '../components';
 
 const TODOS = '__todos__';
 const SIN = '__sin__';
@@ -272,10 +271,11 @@ const SociosPage = () => {
         <Text label="Nombre" required value={form.name} onChange={set('name')} />
         <Text label="Apellido" required value={form.surname} onChange={set('surname')} />
         <Text label="CUIL" value={form.cuil} onChange={set('cuil')} />
-        <Text label="Domicilio" multiline value={form.domicilio} onChange={set('domicilio')} />
+        <Text label="Domicilio" value={form.domicilio} onChange={set('domicilio')} />
         <Text label="Mail" value={form.mail} onChange={set('mail')} />
         <Text label="Teléfono" value={form.phone} onChange={set('phone')} />
-        <Text label="Descripción" multiline value={form.description} onChange={set('description')} />
+        <TextMultiline label="Descripción" value={form.description} onChange={set('description')} />
+        {/* <Text label="Descripción" multiline value={form.description} onChange={set('description')} /> */}
         <Checkbox checked={form.active} onCheckedChange={(v: boolean) => setForm((f) => ({ ...f, active: v === true }))}>
           Activo
         </Checkbox>
