@@ -1,5 +1,6 @@
 import { factories } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
+import type { FiltrosListado } from '../../../utils/filtros-listado';
 import {
   assertSinDetalle,
   assertTipo,
@@ -30,8 +31,8 @@ export default factories.createCoreService('api::correccion.correccion', () => (
     return super.create(params);
   },
 
-  listado(page: number) {
-    return listadoDetalle(CORRECCION, page, { movimientoCorregido: { populate: { cuenta: true } } });
+  listado(page: number, filtros: FiltrosListado = {}) {
+    return listadoDetalle(CORRECCION, page, { movimientoCorregido: { populate: { cuenta: true } } }, filtros);
   },
 
   // Movimientos recientes para elegir cuál corregir.

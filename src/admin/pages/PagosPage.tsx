@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { Button } from '@strapi/design-system';
+import { Button, Flex } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { NUEVO, UIDS, errMsg, useApi, usePagosApi } from '../api';
-import type { Doc, Page as PageInfo } from '../api';
+import { NUEVO, TODAS, UIDS, errMsg, useApi, usePagosApi } from '../api';
+import type { Doc } from '../api';
 import { AmountInput, ConfirmDelete, DataTable, DateInput, FormModal, Pager, Select, Text, TextMultiline, ViewModal } from '../components';
+import { useListadoMovimientos } from '../components/useListadoMovimientos';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
@@ -19,10 +20,7 @@ const PagosPage = () => {
   const api = useApi();
   const pagosApi = usePagosApi();
   const { toggleNotification } = useNotification();
-  const [rows, setRows] = React.useState<Doc[]>([]);
-  const [pageInfo, setPageInfo] = React.useState<PageInfo | null>(null);
   const [page, setPage] = React.useState(1);
-  const [loading, setLoading] = React.useState(true);
   const [proveedores, setProveedores] = React.useState<Doc[]>([]);
   const [cuentas, setCuentas] = React.useState<Doc[]>([]);
 
@@ -35,28 +33,15 @@ const PagosPage = () => {
   const [proveedor, setProveedor] = React.useState('');
   const [nuevoProv, setNuevoProv] = React.useState<ProveedorNuevo>(emptyProveedor);
   const [cuenta, setCuenta] = React.useState('');
+  const [cuentaFiltro, setCuentaFiltro] = React.useState('');
+  const [desde, setDesde] = React.useState('');
+  const [hasta, setHasta] = React.useState('');
   const [amount, setAmount] = React.useState('');
   const [date, setDate] = React.useState(hoy());
   const [nroComprobante, setNroComprobante] = React.useState('');
   const [description, setDescription] = React.useState('');
 
-  const load = React.useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await pagosApi.list(page);
-      setRows(res.results);
-      setPageInfo(res.pagination);
-    } catch (e) {
-      toggleNotification({ type: 'danger', message: errMsg(e) });
-    } finally {
-      setLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
-
-  React.useEffect(() => {
-    load();
-  }, [load]);
+  const { rows, pageInfo, loading, load } = useListadoMovimientos(pagosApi, page, { cuenta: cuentaFiltro, desde, hasta });
 
   React.useEffect(() => {
     Promise.all([
@@ -70,6 +55,11 @@ const PagosPage = () => {
       .catch((e) => toggleNotification({ type: 'danger', message: errMsg(e) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const filtrar = (set: (v: string) => void) => (v: string) => {
+    set(v);
+    setPage(1);
+  };
 
   const openForm = (doc: Doc | 'nuevo') => {
     setEditing(doc);
@@ -162,6 +152,17 @@ const PagosPage = () => {
         }
       />
       <Layouts.Content>
+        <Flex gap={4} alignItems="flex-end" paddingBottom={4}>
+          <Select
+            label="Cuenta"
+            value={cuentaFiltro}
+            onChange={filtrar(setCuentaFiltro)}
+            options={[{ value: TODAS, label: 'Todas' }, ...cuentas.map((c) => ({ value: c.documentId, label: c.name }))]}
+          />
+          {/* mrando //necesito un max de fecha para "Desde" y "Hasta" por defecto */}
+          <DateInput label="Desde" date={desde} setDate={filtrar(setDesde)} required={false} />
+          <DateInput label="Hasta" date={hasta} setDate={filtrar(setHasta)} required={false} />
+        </Flex>
         {loading ? (
           <Page.Loading />
         ) : (

@@ -6,7 +6,6 @@ export const Text = ({
   value,
   onChange,
   required,
-  multiline,
   type,
   disabled,
 }: {
@@ -14,16 +13,15 @@ export const Text = ({
   value: string;
   onChange: (v: string) => void;
   required?: boolean;
-  multiline?: boolean;
   type?: string;
   disabled?: boolean;
 }) => (
   <Field.Root width="100%" required={required}>
     <Field.Label>{label}</Field.Label>
-    {multiline ? (
+    {/* {multiline ? (
       <Textarea disabled={disabled} value={value} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)} />
-    ) : (
-      <TextInput disabled={disabled} type={type} value={value} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)} />
-    )}
+    ) : ( */}
+    <TextInput disabled={disabled} type={type} value={value} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)} />
+    {/* )} */}
   </Field.Root>
 );

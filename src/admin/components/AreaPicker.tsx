@@ -31,7 +31,7 @@ export const AreaPicker = ({
         <Text label="Nombre del área nueva" required value={value.name} onChange={(name) => onChange({ ...value, name })} />
         <Text
           label="Descripción del área nueva"
-          multiline
+          // multiline
           value={value.description}
           onChange={(description) => onChange({ ...value, description })}
         />

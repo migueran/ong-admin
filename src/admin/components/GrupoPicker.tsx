@@ -4,6 +4,7 @@ import { NUEVO } from '../api';
 import { Select } from './Select';
 import { AreaPicker } from './AreaPicker';
 import { Text } from './Text';
+import { TextMultiline } from './TextMultiline';
 
 export const GrupoPicker = ({
   grupos,
@@ -30,15 +31,15 @@ export const GrupoPicker = ({
     {value.id === NUEVO && (
       <Flex direction="column" alignItems="stretch" gap={3} paddingLeft={4}>
         <Text label="Nombre del grupo nuevo" required value={value.name} onChange={(name) => onChange({ ...value, name })} />
-        <Text
+        <TextMultiline
           label="Descripción del grupo nuevo"
-          multiline
+          // multiline
           value={value.description}
           onChange={(description) => onChange({ ...value, description })}
         />
         <Text
           label="Ubicación del grupo nuevo"
-          multiline
+          // multiline
           value={value.ubicacion}
           onChange={(ubicacion) => onChange({ ...value, ubicacion })}
         />

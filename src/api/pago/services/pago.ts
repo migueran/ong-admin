@@ -1,5 +1,6 @@
 import { factories } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
+import type { FiltrosListado } from '../../../utils/filtros-listado';
 import {
   assertSinDetalle,
   assertTipo,
@@ -24,8 +25,8 @@ export default factories.createCoreService(PAGO, () => ({
     return super.create(params);
   },
 
-  listado(page: number) {
-    return listadoDetalle(PAGO, page, { proveedor: true });
+  listado(page: number, filtros: FiltrosListado = {}) {
+    return listadoDetalle(PAGO, page, { proveedor: true }, filtros);
   },
 
   // Crea (opcionalmente) el proveedor, el movimiento y el pago en una sola transacción.

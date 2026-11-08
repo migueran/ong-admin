@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { Button } from '@strapi/design-system';
+import { Button, Flex } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { UIDS, errMsg, useApi, useCorreccionesApi, useMovimientosCorregibles } from '../api';
-import type { Doc, Page as PageInfo } from '../api';
+import { TODAS, UIDS, errMsg, useApi, useCorreccionesApi, useMovimientosCorregibles } from '../api';
+import type { Doc } from '../api';
+import { useListadoMovimientos } from '../components/useListadoMovimientos';
 import {
   AmountInput,
   ConfirmDelete,
@@ -36,10 +37,7 @@ const CorreccionesPage = () => {
   const correccionesApi = useCorreccionesApi();
   const listarMovimientos = useMovimientosCorregibles();
   const { toggleNotification } = useNotification();
-  const [rows, setRows] = React.useState<Doc[]>([]);
-  const [pageInfo, setPageInfo] = React.useState<PageInfo | null>(null);
   const [page, setPage] = React.useState(1);
-  const [loading, setLoading] = React.useState(true);
   const [movimientos, setMovimientos] = React.useState<Doc[]>([]);
   const [cuentas, setCuentas] = React.useState<Doc[]>([]);
 
@@ -52,27 +50,14 @@ const CorreccionesPage = () => {
   const [corregido, setCorregido] = React.useState('');
   const [type, setType] = React.useState('');
   const [cuenta, setCuenta] = React.useState('');
+  const [cuentaFiltro, setCuentaFiltro] = React.useState('');
+  const [desde, setDesde] = React.useState('');
+  const [hasta, setHasta] = React.useState('');
   const [amount, setAmount] = React.useState('');
   const [date, setDate] = React.useState(hoy());
   const [description, setDescription] = React.useState('');
 
-  const load = React.useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await correccionesApi.list(page);
-      setRows(res.results);
-      setPageInfo(res.pagination);
-    } catch (e) {
-      toggleNotification({ type: 'danger', message: errMsg(e) });
-    } finally {
-      setLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
-
-  React.useEffect(() => {
-    load();
-  }, [load]);
+  const { rows, pageInfo, loading, load } = useListadoMovimientos(correccionesApi, page, { cuenta: cuentaFiltro, desde, hasta });
 
   React.useEffect(() => {
     Promise.all([api.list(UIDS.cuenta, { pageSize: 200, sort: 'name:ASC' }), listarMovimientos()])
@@ -83,6 +68,11 @@ const CorreccionesPage = () => {
       .catch((e) => toggleNotification({ type: 'danger', message: errMsg(e) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const filtrar = (set: (v: string) => void) => (v: string) => {
+    set(v);
+    setPage(1);
+  };
 
   const openForm = (doc: Doc | 'nuevo') => {
     setEditing(doc);
@@ -164,6 +154,17 @@ const CorreccionesPage = () => {
         }
       />
       <Layouts.Content>
+        <Flex gap={4} alignItems="flex-end" paddingBottom={4}>
+          <Select
+            label="Cuenta"
+            value={cuentaFiltro}
+            onChange={filtrar(setCuentaFiltro)}
+            options={[{ value: TODAS, label: 'Todas' }, ...cuentas.map((c) => ({ value: c.documentId, label: c.name }))]}
+          />
+          {/* mrando //necesito un max de fecha para "Desde" y "Hasta" por defecto */}
+          <DateInput label="Desde" date={desde} setDate={filtrar(setDesde)} required={false} />
+          <DateInput label="Hasta" date={hasta} setDate={filtrar(setHasta)} required={false} />
+        </Flex>
         {loading ? (
           <Page.Loading />
         ) : (

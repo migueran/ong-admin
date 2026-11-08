@@ -1,10 +1,11 @@
 import { factories } from '@strapi/strapi';
+import { validarFiltrosListado } from '../../../utils/filtros-listado';
 
 const UID = 'api::recibo.recibo';
 
 export default factories.createCoreController(UID, ({ strapi }) => ({
   async listado(ctx) {
-    ctx.body = await strapi.service(UID).listado(Math.max(1, Number(ctx.query.page) || 1));
+    ctx.body = await strapi.service(UID).listado(Math.max(1, Number(ctx.query.page) || 1), validarFiltrosListado(ctx.query));
   },
 
   async registrar(ctx) {

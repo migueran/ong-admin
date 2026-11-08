@@ -60,8 +60,9 @@ export type Api = ReturnType<typeof useApi>;
 export function useMovimientosApi(recurso: string) {
   const { get, post, put } = useFetchClient();
   return {
-    async list(page: number) {
-      const { data } = await get(`/ong/${recurso}?page=${page}`);
+    async list(page: number, filtros: FiltrosReporte = {}) {
+      const q = [...filtrosQuery({ ...filtros, cuenta: filtros.cuenta === TODAS ? undefined : filtros.cuenta }), `page=${page}`].join('&');
+      const { data } = await get(`/ong/${recurso}?${q}`);
       return data as { results: Doc[]; pagination: Page };
     },
     async registrar(body: Record<string, unknown>) {
@@ -84,6 +85,7 @@ export function useMovimientosCorregibles() {
 }
 
 export type FiltrosReporte = { cuenta?: string; desde?: string; hasta?: string };
+export const TODAS = '__todas__';
 
 const filtrosQuery = (f: FiltrosReporte) =>
   Object.entries(f)

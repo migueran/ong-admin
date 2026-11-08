@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { errors } from '@strapi/utils';
+import type { FiltrosListado } from './filtros-listado';
 
 const { ValidationError } = errors;
 
@@ -177,10 +178,16 @@ export function cambiarCuentaDetalle(uid: string, documentId: string, cuentaRef:
   );
 }
 
-export function listadoDetalle(uid: string, page: number, populate: object, pageSize = 10) {
+export function listadoDetalle(uid: string, page: number, populate: object, filtros: FiltrosListado = {}, pageSize = 10) {
   return strapi.db.query(uid).findPage({
     page,
     pageSize,
+    where: {
+      ...(filtros.cuenta ? { movimiento: { cuenta: { documentId: filtros.cuenta } } } : {}),
+      ...(filtros.desde || filtros.hasta
+        ? { date: { ...(filtros.desde ? { $gte: filtros.desde } : {}), ...(filtros.hasta ? { $lt: filtros.hasta } : {}) } }
+        : {}),
+    },
     orderBy: { date: 'desc' },
     populate: {
       ...populate,

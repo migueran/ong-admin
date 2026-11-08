@@ -1,5 +1,6 @@
 import { factories } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
+import type { FiltrosListado } from '../../../utils/filtros-listado';
 import {
   assertSinDetalle,
   assertTipo,
@@ -23,8 +24,8 @@ export default factories.createCoreService(UID, () => ({
     return super.create(params);
   },
 
-  listado(page: number) {
-    return listadoDetalle(UID, page, { grupo: true });
+  listado(page: number, filtros: FiltrosListado = {}) {
+    return listadoDetalle(UID, page, { grupo: true }, filtros);
   },
 
   // Crea el movimiento (HABER, ARS, usuario logueado) y el detalle en una sola transacción.
