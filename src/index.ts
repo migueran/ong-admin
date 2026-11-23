@@ -14,7 +14,9 @@ export default {
     // Las rutas de api::* siempre son content-api; estas se montan como rutas de admin
     // para autenticarse con la sesión del panel (ctx.state.user = admin logueado).
     const policies = ['admin::isAuthenticatedAdmin'];
-    const rutas = (api: string, plural: string) => {
+    
+    // Helper para rutas que SI incluyen cambiarCuenta (solo Correcciones)
+    const rutasConCambiarCuenta = (api: string, plural: string) => {
       const info = { apiName: api };
       const handler = (accion: string) => `${api}.${accion}`;
       return [
@@ -29,12 +31,23 @@ export default {
         },
       ];
     };
+
+    // Helper para rutas sin cambiarCuenta (Recibo, Aporte, Pago, Espontáneo)
+    const rutasSinCambiarCuenta = (api: string, plural: string) => {
+      const info = { apiName: api };
+      const handler = (accion: string) => `${api}.${accion}`;
+      return [
+        { method: 'GET' as const, path: `/${plural}`, handler: handler('listado'), config: { policies }, info },
+        { method: 'POST' as const, path: `/${plural}`, handler: handler('registrar'), config: { policies }, info },
+      ];
+    };
+
     strapi.server.routes({
       type: 'admin',
       prefix: '/ong',
       routes: [
-        ...rutas('pago', 'pagos'),
-        ...rutas('correccion', 'correcciones'),
+        ...rutasSinCambiarCuenta('pago', 'pagos'),
+        ...rutasConCambiarCuenta('correccion', 'correcciones'),
         {
           method: 'GET' as const,
           path: '/movimientos/reporte',
@@ -56,9 +69,9 @@ export default {
           config: { policies },
           info: { apiName: 'correccion' },
         },
-        ...rutas('aporte', 'aportes'),
-        ...rutas('espontaneo', 'espontaneos'),
-        ...rutas('recibo', 'recibos'),
+        ...rutasSinCambiarCuenta('aporte', 'aportes'),
+        ...rutasSinCambiarCuenta('espontaneo', 'espontaneos'),
+        ...rutasSinCambiarCuenta('recibo', 'recibos'),
       ],
     });
 
@@ -77,7 +90,8 @@ export default {
       if (!existente) return next();
 
       if (action === 'update') {
-        // Los detalles de movimiento solo admiten cambiar bloqueado; la cuenta se cambia por su endpoint propio.
+        // Ahora los detalles de movimiento pueden cambiar bloqueado y otros campos como cuenta
+        // La cuenta se cambia a través del endpoint estándar de update() que captura audit logs
         assertEditable(existente, params.data, uid !== PROVEEDOR ? ['bloqueado'] : null);
         return next();
       }

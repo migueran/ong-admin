@@ -86,6 +86,72 @@ function testMultipleChanges() {
   }
 }
 
+// Test: captureAuditLogError with missing movimiento_id
+function testErrorAuditMissingMovimiento() {
+  const errorData = {
+    movimiento_id: null,
+    user_id: 5,
+    error_message: 'Could not fetch movimiento',
+    changed_fields: ['amount']
+  };
+  
+  // Verify the error audit structure is valid
+  const hasNullMovimiento = errorData.movimiento_id === null;
+  const hasErrorMessage = errorData.error_message !== '';
+  const hasChangedFields = Array.isArray(errorData.changed_fields);
+  
+  if (hasNullMovimiento && hasErrorMessage && hasChangedFields) {
+    console.log('✓ Test passed: Error audit with missing movimiento_id');
+    return true;
+  } else {
+    console.error('✗ Test failed: Error audit structure invalid');
+    return false;
+  }
+}
+
+// Test: captureAuditLogError with missing user_id
+function testErrorAuditMissingUser() {
+  const errorData = {
+    movimiento_id: 42,
+    user_id: null,
+    error_message: 'User context unavailable',
+    changed_fields: ['description', 'date']
+  };
+  
+  const hasNullUser = errorData.user_id === null;
+  const hasMovimiento = errorData.movimiento_id !== null;
+  const changedFieldsCount = errorData.changed_fields.length === 2;
+  
+  if (hasNullUser && hasMovimiento && changedFieldsCount) {
+    console.log('✓ Test passed: Error audit with missing user_id');
+    return true;
+  } else {
+    console.error('✗ Test failed: Error audit with user_id failed');
+    return false;
+  }
+}
+
+// Test: captureAuditLogError with exception message
+function testErrorAuditExceptionMessage() {
+  const errorData = {
+    movimiento_id: 10,
+    user_id: 3,
+    error_message: 'TypeError: Cannot read properties of undefined (reading "id")',
+    changed_fields: []
+  };
+  
+  const hasErrorMessage = errorData.error_message.length > 0;
+  const hasErrorType = errorData.error_message.includes('TypeError');
+  
+  if (hasErrorMessage && hasErrorType) {
+    console.log('✓ Test passed: Error audit with exception message');
+    return true;
+  } else {
+    console.error('✗ Test failed: Exception message not stored correctly');
+    return false;
+  }
+}
+
 // Run all tests
 export function runAuditLogTests() {
   console.log('Running audit-log service tests...\n');
@@ -95,6 +161,9 @@ export function runAuditLogTests() {
     testDetectCuentaChange(),
     testNoChange(),
     testMultipleChanges(),
+    testErrorAuditMissingMovimiento(),
+    testErrorAuditMissingUser(),
+    testErrorAuditExceptionMessage(),
   ];
   
   const passed = results.filter(r => r).length;

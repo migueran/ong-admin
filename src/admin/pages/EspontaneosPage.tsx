@@ -103,7 +103,9 @@ const EspontaneosPage = () => {
         for (const c of campos) body[c.key] = extra[c.key]?.trim() || null;
         await movApi.registrar(body);
       } else if (editing && cuenta !== editing.movimiento?.cuenta?.documentId) {
-        await movApi.cambiarCuenta(editing.documentId, cuenta);
+        await api.update(uid, editing.documentId, { 
+          movimiento: { ...editing.movimiento, cuenta } 
+        });
       }
       toggleNotification({ type: 'success', message: `${singular} guardado` });
       setEditing(null);

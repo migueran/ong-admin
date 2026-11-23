@@ -102,7 +102,9 @@ const PagosPage = () => {
         const nuevos = await api.list(UIDS.proveedor, { pageSize: 200, sort: 'name:ASC' });
         setProveedores(nuevos.results);
       } else if (editing && cuenta !== editing.movimiento?.cuenta?.documentId) {
-        await pagosApi.cambiarCuenta(editing.documentId, cuenta);
+        await api.update(UIDS.pago, editing.documentId, { 
+          movimiento: { ...editing.movimiento, cuenta } 
+        });
       }
       toggleNotification({ type: 'success', message: 'Pago guardado' });
       setEditing(null);

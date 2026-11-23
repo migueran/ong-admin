@@ -13,8 +13,13 @@ export default factories.createCoreController(UID, ({ strapi }) => ({
     ctx.body = { data: await strapi.service(UID).registrar(ctx.request.body ?? {}, ctx.state.user) };
   },
 
-  async cambiarCuenta(ctx) {
-    const { cuenta } = ctx.request.body ?? {};
-    ctx.body = { data: await strapi.service(UID).cambiarCuenta(ctx.params.documentId, cuenta) };
+  async update(ctx) {
+    // Pass user in params to service
+    const params = {
+      ...ctx.params,
+      data: ctx.request.body?.data,
+      user: ctx.state.user,
+    };
+    ctx.body = { data: await strapi.service(UID).update(params) };
   },
 }));

@@ -71,4 +71,37 @@ export default factories.createCoreService(UID as any, () => ({
       return null;
     }
   },
+
+  /**
+   * Capture an audit log entry when audit creation fails.
+   * Stores error information with null for data fields.
+   *
+   * @param errorData - Object containing movimiento_id, user_id, error_message, and changed_fields
+   * @returns The created error audit log entry, or null if creation failed
+   */
+  async captureAuditLogError(errorData: {
+    movimiento_id?: number | null;
+    user_id?: number | null;
+    error_message: string;
+    changed_fields: string[];
+  }) {
+    try {
+      const auditLogEntry = await strapi.documents(UID as any).create({
+        data: {
+          movimiento_id: errorData.movimiento_id ?? null,
+          before_data: null,
+          after_data: null,
+          changed_fields: errorData.changed_fields,
+          user_id: errorData.user_id ?? null,
+          timestamp: new Date(),
+          error_message: errorData.error_message,
+        } as any,
+      });
+
+      return auditLogEntry;
+    } catch (error) {
+      console.error('Error creating error audit-log:', error);
+      return null;
+    }
+  },
 }));

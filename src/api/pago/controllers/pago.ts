@@ -13,10 +13,13 @@ export default factories.createCoreController('api::pago.pago', ({ strapi }) => 
     ctx.body = { data: pago };
   },
 
-  async cambiarCuenta(ctx) {
-    const { documentId } = ctx.params;
-    const { cuenta } = ctx.request.body ?? {};
-    const pago = await strapi.service('api::pago.pago').cambiarCuenta(documentId, cuenta);
-    ctx.body = { data: pago };
+  async update(ctx) {
+    // Pass user in params to service
+    const params = {
+      ...ctx.params,
+      data: ctx.request.body?.data,
+      user: ctx.state.user,
+    };
+    ctx.body = { data: await strapi.service('api::pago.pago').update(params) };
   },
 }));

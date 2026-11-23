@@ -4,7 +4,6 @@ import type { FiltrosListado } from '../../../utils/filtros-listado';
 import {
   assertSinDetalle,
   assertTipo,
-  cambiarCuentaDetalle,
   getMovimiento,
   listadoDetalle,
   refWhere,
@@ -16,9 +15,6 @@ const { ValidationError } = errors;
 const PAGO = 'api::pago.pago';
 const PROVEEDOR = 'api::proveedor.proveedor';
 const POPULATE = ['proveedor', 'movimiento'];
-
-// Store for beforeUpdate hook data
-const beforeUpdateData = new Map<string, any>();
 
 export default factories.createCoreService(PAGO, () => ({
   async create(params: any) {
@@ -72,70 +68,64 @@ export default factories.createCoreService(PAGO, () => ({
     });
   },
 
-  cambiarCuenta(documentId: string, cuenta: unknown) {
-    return cambiarCuentaDetalle(PAGO, documentId, cuenta, POPULATE);
+  /**
+   * Update a Pago and capture audit log
+   * @param params - Update params including documentId and data
+   * @returns Updated entity
+   */
+  async update(params: any = {}) {
+    try {
+      // Get user from params (passed by controller)
+      const user = params.user || {};
+      
+      // 1. Fetch before state
+      const beforeData = await strapi.documents(PAGO).findOne({
+        documentId: params.documentId,
+        populate: POPULATE as any,
+      });
+
+      // 2. Perform update (remove user from params before calling super)
+      const { user: _, ...updateParams } = params;
+      const result = await super.update(updateParams);
+
+      // 3. Fetch after state
+      const afterData = await strapi.documents(PAGO).findOne({
+        documentId: params.documentId,
+        populate: POPULATE as any,
+      });
+
+      // 4. Capture audit log
+      const movimientoData = (beforeData as any)?.movimiento;
+      const movimientoDocumentId = movimientoData?.documentId;
+      if (movimientoDocumentId && user?.id) {
+        await strapi.service('api::audit-log.audit-log').captureAuditLog(
+          beforeData,
+          afterData,
+          movimientoDocumentId,
+          user.id
+        );
+      }
+
+      return result;
+    } catch (error) {
+      console.error('Error updating Pago or capturing audit log:', error);
+
+      // Try to create error audit log
+      try {
+        const changedFields = params.data ? Object.keys(params.data) : [];
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        const userId = params.user?.id ?? null;
+        await strapi.service('api::audit-log.audit-log').captureAuditLogError({
+          movimiento_id: null,
+          user_id: userId,
+          error_message: errorMessage,
+          changed_fields: changedFields,
+        });
+      } catch (auditError) {
+        console.error('Failed to create error audit-log:', auditError);
+      }
+
+      throw error;
+    }
   },
 }));
-
-// Register lifecycle hooks for audit logging
-strapi.db?.lifecycles?.subscribe?.({
-  models: [PAGO],
-
-  async beforeUpdate(event: any) {
-    const { params } = event;
-    const { documentId } = params;
-
-    try {
-      const existing = await strapi.documents(PAGO).findOne({ documentId, populate: POPULATE as any });
-      if (existing) {
-        beforeUpdateData.set(documentId, existing);
-      }
-    } catch (error) {
-      console.error('Error fetching before data for audit log:', error);
-    }
-  },
-
-  async afterUpdate(event: any) {
-    const { result, params } = event;
-    const { documentId } = params;
-
-    try {
-      const beforeData = beforeUpdateData.get(documentId);
-      beforeUpdateData.delete(documentId);
-
-      if (!beforeData || !result) {
-        return;
-      }
-
-      const user = strapi.requestContext?.get()?.state?.user;
-      if (!user || !user.id) {
-        return;
-      }
-
-      const movimiento = result?.movimiento;
-      if (!movimiento) {
-        return;
-      }
-
-      if (movimiento?.bloqueado === true) {
-        return;
-      }
-
-      const auditLogService = strapi.service('api::audit-log.audit-log');
-      await auditLogService.captureAuditLog(
-        {
-          ...beforeData,
-          movimiento: beforeData?.movimiento,
-        },
-        {
-          ...result,
-          movimiento: result?.movimiento,
-        },
-        movimiento?.id,
-        user.id
-      );
-    } catch (error) {
-      console.error('Error capturing audit log for Pago update:', error);
-    }
-  },
-});
