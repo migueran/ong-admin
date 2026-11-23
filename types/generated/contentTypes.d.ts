@@ -507,6 +507,39 @@ export interface ApiAreaArea extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiAuditLogAuditLog extends Struct.CollectionTypeSchema {
+  collectionName: 'audit_logs';
+  info: {
+    displayName: 'Audit Log';
+    pluralName: 'audit-logs';
+    singularName: 'audit-log';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    after_data: Schema.Attribute.JSON & Schema.Attribute.Required;
+    before_data: Schema.Attribute.JSON & Schema.Attribute.Required;
+    changed_fields: Schema.Attribute.JSON & Schema.Attribute.Required;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::audit-log.audit-log'
+    > &
+      Schema.Attribute.Private;
+    movimiento_id: Schema.Attribute.Integer & Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    timestamp: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    user_id: Schema.Attribute.Integer & Schema.Attribute.Required;
+  };
+}
+
 export interface ApiBancoBanco extends Struct.CollectionTypeSchema {
   collectionName: 'bancos';
   info: {
@@ -1382,6 +1415,7 @@ declare module '@strapi/strapi' {
       'admin::user': AdminUser;
       'api::aporte.aporte': ApiAporteAporte;
       'api::area.area': ApiAreaArea;
+      'api::audit-log.audit-log': ApiAuditLogAuditLog;
       'api::banco.banco': ApiBancoBanco;
       'api::correccion.correccion': ApiCorreccionCorreccion;
       'api::cuenta.cuenta': ApiCuentaCuenta;

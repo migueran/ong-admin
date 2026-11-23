@@ -17,6 +17,9 @@ const PAGO = 'api::pago.pago';
 const PROVEEDOR = 'api::proveedor.proveedor';
 const POPULATE = ['proveedor', 'movimiento'];
 
+// Store for beforeUpdate hook data
+const beforeUpdateData = new Map<string, any>();
+
 export default factories.createCoreService(PAGO, () => ({
   async create(params: any) {
     const movimiento = await getMovimiento(params?.data?.movimiento);
@@ -73,3 +76,66 @@ export default factories.createCoreService(PAGO, () => ({
     return cambiarCuentaDetalle(PAGO, documentId, cuenta, POPULATE);
   },
 }));
+
+// Register lifecycle hooks for audit logging
+strapi.db?.lifecycles?.subscribe?.({
+  models: [PAGO],
+
+  async beforeUpdate(event: any) {
+    const { params } = event;
+    const { documentId } = params;
+
+    try {
+      const existing = await strapi.documents(PAGO).findOne({ documentId, populate: POPULATE as any });
+      if (existing) {
+        beforeUpdateData.set(documentId, existing);
+      }
+    } catch (error) {
+      console.error('Error fetching before data for audit log:', error);
+    }
+  },
+
+  async afterUpdate(event: any) {
+    const { result, params } = event;
+    const { documentId } = params;
+
+    try {
+      const beforeData = beforeUpdateData.get(documentId);
+      beforeUpdateData.delete(documentId);
+
+      if (!beforeData || !result) {
+        return;
+      }
+
+      const user = strapi.requestContext?.get()?.state?.user;
+      if (!user || !user.id) {
+        return;
+      }
+
+      const movimiento = result?.movimiento;
+      if (!movimiento) {
+        return;
+      }
+
+      if (movimiento?.bloqueado === true) {
+        return;
+      }
+
+      const auditLogService = strapi.service('api::audit-log.audit-log');
+      await auditLogService.captureAuditLog(
+        {
+          ...beforeData,
+          movimiento: beforeData?.movimiento,
+        },
+        {
+          ...result,
+          movimiento: result?.movimiento,
+        },
+        movimiento?.id,
+        user.id
+      );
+    } catch (error) {
+      console.error('Error capturing audit log for Pago update:', error);
+    }
+  },
+});
