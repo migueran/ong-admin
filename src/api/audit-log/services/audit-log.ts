@@ -39,16 +39,38 @@ export default factories.createCoreService(UID as any, () => ({
    */
   async captureAuditLog(beforeData: any, afterData: any, movimientoId: number, userId: number) {
     try {
+      console.log('[AUDIT LOG] captureAuditLog called with:', {
+        beforeData: beforeData ? Object.keys(beforeData) : null,
+        afterData: afterData ? Object.keys(afterData) : null,
+        movimientoId,
+        userId,
+      });
+
       // Validate inputs
-      if (!beforeData || !afterData || !movimientoId || !userId) {
+      if (!beforeData) {
+        console.log('[AUDIT LOG] beforeData is falsy');
+        return null;
+      }
+      if (!afterData) {
+        console.log('[AUDIT LOG] afterData is falsy');
+        return null;
+      }
+      if (!movimientoId) {
+        console.log('[AUDIT LOG] movimientoId is falsy:', movimientoId);
+        return null;
+      }
+      if (!userId) {
+        console.log('[AUDIT LOG] userId is falsy:', userId);
         return null;
       }
 
       // Compute changed fields by diffing snapshots
       const changedFields = computeChangedFields(beforeData, afterData);
+      console.log('[AUDIT LOG] changedFields:', changedFields);
 
       // If nothing changed, don't create an audit log
       if (changedFields.length === 0) {
+        console.log('[AUDIT LOG] No fields changed, skipping audit log creation');
         return null;
       }
 
@@ -64,6 +86,7 @@ export default factories.createCoreService(UID as any, () => ({
         } as any,
       });
 
+      console.log('[AUDIT LOG] Successfully created audit log entry:', auditLogEntry?.documentId);
       return auditLogEntry;
     } catch (error) {
       // Log error but don't fail the update

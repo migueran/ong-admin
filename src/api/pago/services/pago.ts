@@ -77,54 +77,52 @@ export default factories.createCoreService(PAGO, () => ({
     try {
       // Get user from params (passed by controller)
       const user = params.user || {};
+      const documentId = params.documentId;
+      const updateData = params.data || {};
       
+      if (!documentId) {
+        throw new Error('documentId is required');
+      }
+
       // 1. Fetch before state
       const beforeData = await strapi.documents(PAGO).findOne({
-        documentId: params.documentId,
+        documentId,
         populate: POPULATE as any,
       });
 
-      // 2. Perform update (remove user from params before calling super)
-      const { user: _, ...updateParams } = params;
-      const result = await super.update(updateParams);
+      // 2. Perform update using strapi.documents API
+      const result = await strapi.documents(PAGO).update({
+        documentId,
+        data: updateData,
+        populate: POPULATE as any,
+      });
 
       // 3. Fetch after state
       const afterData = await strapi.documents(PAGO).findOne({
-        documentId: params.documentId,
+        documentId,
         populate: POPULATE as any,
       });
 
       // 4. Capture audit log
       const movimientoData = (beforeData as any)?.movimiento;
-      const movimientoDocumentId = movimientoData?.documentId;
-      if (movimientoDocumentId && user?.id) {
-        await strapi.service('api::audit-log.audit-log').captureAuditLog(
-          beforeData,
-          afterData,
-          movimientoDocumentId,
-          user.id
-        );
+      if (movimientoData && user?.id) {
+        // The movimiento is populated, so we should have its ID
+        // Strapi's populate returns the full object with id field
+        const movimientoId = (movimientoData as any)?.id;
+        
+        if (movimientoId) {
+          await strapi.service('api::audit-log.audit-log').captureAuditLog(
+            beforeData,
+            afterData,
+            movimientoId,
+            user.id
+          );
+        }
       }
 
       return result;
     } catch (error) {
       console.error('Error updating Pago or capturing audit log:', error);
-
-      // Try to create error audit log
-      try {
-        const changedFields = params.data ? Object.keys(params.data) : [];
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        const userId = params.user?.id ?? null;
-        await strapi.service('api::audit-log.audit-log').captureAuditLogError({
-          movimiento_id: null,
-          user_id: userId,
-          error_message: errorMessage,
-          changed_fields: changedFields,
-        });
-      } catch (auditError) {
-        console.error('Failed to create error audit-log:', auditError);
-      }
-
       throw error;
     }
   },

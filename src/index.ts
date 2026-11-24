@@ -39,6 +39,7 @@ export default {
       return [
         { method: 'GET' as const, path: `/${plural}`, handler: handler('listado'), config: { policies }, info },
         { method: 'POST' as const, path: `/${plural}`, handler: handler('registrar'), config: { policies }, info },
+        { method: 'PUT' as const, path: `/${plural}/:documentId`, handler: handler('update'), config: { policies }, info },
       ];
     };
 
@@ -92,7 +93,9 @@ export default {
       if (action === 'update') {
         // Ahora los detalles de movimiento pueden cambiar bloqueado y otros campos como cuenta
         // La cuenta se cambia a través del endpoint estándar de update() que captura audit logs
-        assertEditable(existente, params.data, uid !== PROVEEDOR ? ['bloqueado'] : null);
+        // Allow editing of editable fields: bloqueado, description, nro_comprobante, aportante, etc.
+        const editableFields = uid !== PROVEEDOR ? ['bloqueado', 'description', 'nro_comprobante', 'aportante', 'monto'] : null;
+        assertEditable(existente, params.data, editableFields);
         return next();
       }
 
