@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Button } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { UIDS, errMsg, total, useApi } from '../api';
+import { UIDS, areaListParams, buildAreaPayload, errMsg, total, useApi } from '../api';
 import type { Doc, Page as PageInfo } from '../api';
 import { ConfirmDelete, DataTable, FormModal, Pager, Text, TextMultiline } from '../components';
 
@@ -24,7 +24,7 @@ const AreasPage = () => {
   const load = React.useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.list(UIDS.area, { page, sort: 'name:ASC' });
+      const res = await api.list(UIDS.area, areaListParams(page));
       setRows(res.results);
       setPageInfo(res.pagination);
     } catch (e) {
@@ -47,11 +47,10 @@ const AreasPage = () => {
   };
 
   const save = async () => {
-    if (!name.trim()) return setError('El nombre es obligatorio');
     setSaving(true);
     setError(null);
     try {
-      const body = { name: name.trim(), description: description.trim() || null };
+      const body = buildAreaPayload(name, description);
       if (editing === 'nueva') await api.create(UIDS.area, body);
       else if (editing) await api.update(UIDS.area, editing.documentId, body);
       toggleNotification({ type: 'success', message: 'Área guardada' });

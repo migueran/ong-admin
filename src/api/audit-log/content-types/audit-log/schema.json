@@ -12,15 +12,15 @@
   "attributes": {
     "movimiento_id": {
       "type": "integer",
-      "required": true
+      "required": false
     },
     "before_data": {
       "type": "json",
-      "required": true
+      "required": false
     },
     "after_data": {
       "type": "json",
-      "required": true
+      "required": false
     },
     "changed_fields": {
       "type": "json",
@@ -28,11 +28,15 @@
     },
     "user_id": {
       "type": "integer",
-      "required": true
+      "required": false
     },
     "timestamp": {
       "type": "datetime",
       "required": true
+    },
+    "error_message": {
+      "type": "text",
+      "required": false
     }
   }
 }

@@ -138,6 +138,17 @@ export const NUEVO = '__nuevo__';
 export type AreaValue = { id: string; name: string; description: string };
 export const emptyArea = (): AreaValue => ({ id: '', name: '', description: '' });
 
+export const areaListParams = (page: number): Params => ({ page, sort: 'name:ASC' });
+
+export function buildAreaPayload(name: string, description: string) {
+  const normalizedName = name.trim();
+  if (!normalizedName) throw new Error('El nombre es obligatorio');
+  return {
+    name: normalizedName,
+    description: description.trim() || null,
+  };
+}
+
 export type GrupoValue = {
   id: string;
   name: string;

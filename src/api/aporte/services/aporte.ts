@@ -83,19 +83,28 @@ export default factories.createCoreService(UID, () => ({
 
       // 4. Capture audit log
       const movimientoData = (beforeData as any)?.movimiento;
-      if (movimientoData && user?.id) {
-        // The movimiento is populated, so we should have its ID
-        // Strapi's populate returns the full object with id field
-        const movimientoId = (movimientoData as any)?.id;
-        
-        if (movimientoId) {
-          await strapi.service('api::audit-log.audit-log').captureAuditLog(
-            beforeData,
-            afterData,
-            movimientoId,
-            user.id
-          );
+      const movimientoId = (movimientoData as any)?.id;
+      const auditLogService = strapi.service('api::audit-log.audit-log');
+      try {
+        await auditLogService.captureAuditLogOrThrow(
+          beforeData,
+          afterData,
+          movimientoId,
+          user?.id
+        );
+      } catch (auditError) {
+        try {
+          await auditLogService.captureAuditLogError({
+            movimiento_id: movimientoId ?? null,
+            user_id: user?.id ?? null,
+            error_message: auditError instanceof Error ? auditError.message : String(auditError),
+            changed_fields: Object.keys(updateData),
+          });
+        } catch (fallbackError) {
+          console.error('Error creating fallback audit log for Aporte:', fallbackError);
         }
+
+        throw auditError;
       }
 
       return result;
