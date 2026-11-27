@@ -6,6 +6,7 @@ const MOVIMIENTO_UID = 'api::movimiento.movimiento';
 
 function setGlobalStrapi(t, strapi) {
   const previous = global.strapi;
+  strapi.contentType ??= () => ({});
   global.strapi = strapi;
   t.after(() => {
     if (previous === undefined) delete global.strapi;
@@ -361,4 +362,97 @@ test('reporte con resultado vacío devuelve estructura correcta', async (t) => {
 
   assert.equal(ctx.body.results.length, 0);
   assert.deepEqual(ctx.body.pagination.total, 0);
+});
+
+test('exportar pasa los filtros al servicio y configura la descarga XLSX', async (t) => {
+  const buffer = Buffer.from('xlsx-data');
+  let filtrosReceived;
+  const headers = [];
+  const strapi = {
+    service: (uid) => {
+      assert.equal(uid, MOVIMIENTO_UID);
+      return {
+        exportar: async (filtros) => {
+          filtrosReceived = filtros;
+          return buffer;
+        },
+      };
+    },
+  };
+  setGlobalStrapi(t, strapi);
+
+  const controller = movimientoControllerFactory({ strapi });
+  const ctx = {
+    query: {
+      page: '3',
+      cuenta: 'cuenta-doc',
+      desde: '2026-11-01',
+      hasta: '2026-11-30',
+    },
+    set: (name, value) => headers.push([name, value]),
+  };
+
+  await controller.exportar(ctx);
+
+  assert.deepEqual(filtrosReceived, {
+    cuenta: 'cuenta-doc',
+    desde: '2026-11-01',
+    hasta: '2026-11-30',
+  });
+  assert.deepEqual(headers, [
+    ['Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+    ['Content-Disposition', 'attachment; filename="movimientos.xlsx"'],
+  ]);
+  assert.equal(ctx.body, buffer);
+});
+
+test('exportar pasa filtros undefined cuando no hay valores en query', async (t) => {
+  let filtrosReceived;
+  const strapi = {
+    service: (uid) => ({
+      exportar: async (filtros) => {
+        filtrosReceived = filtros;
+        return Buffer.from('xlsx-data');
+      },
+    }),
+  };
+  setGlobalStrapi(t, strapi);
+
+  const controller = movimientoControllerFactory({ strapi });
+  const ctx = {
+    query: {},
+    set: () => {},
+  };
+
+  await controller.exportar(ctx);
+
+  assert.deepEqual(filtrosReceived, {
+    cuenta: undefined,
+    desde: undefined,
+    hasta: undefined,
+  });
+  assert.ok(Buffer.isBuffer(ctx.body));
+});
+
+test('exportar propaga errores del servicio sin configurar headers', async (t) => {
+  const error = new Error('Export failed');
+  const headers = [];
+  const strapi = {
+    service: (uid) => ({
+      exportar: async () => {
+        throw error;
+      },
+    }),
+  };
+  setGlobalStrapi(t, strapi);
+
+  const controller = movimientoControllerFactory({ strapi });
+  const ctx = {
+    query: {},
+    set: (name, value) => headers.push([name, value]),
+  };
+
+  await assert.rejects(() => controller.exportar(ctx), (err) => err === error);
+
+  assert.deepEqual(headers, []);
 });
