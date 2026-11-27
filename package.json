@@ -5,7 +5,7 @@
   "description": "A Strapi application",
   "scripts": {
     "build": "strapi build",
-    "test": "npm run build && node --test src/admin/api.test.js src/api/area/services/__tests__/area.test.js src/api/aporte/controllers/__tests__/aporte.test.js src/api/aporte/services/__tests__/aporte.test.js src/api/correccion/services/__tests__/correccion.test.js src/api/espontaneo/controllers/__tests__/espontaneo.test.js src/api/espontaneo/services/__tests__/espontaneo.test.js src/api/audit-log/services/__tests__/audit-log-runtime.test.js src/utils/filtros-listado.test.js src/utils/movimientos.test.js",
+    "test": "npm run build && node --test src/admin/api.test.js src/api/area/services/__tests__/area.test.js src/api/aporte/controllers/__tests__/aporte.test.js src/api/aporte/services/__tests__/aporte.test.js src/api/correccion/services/__tests__/correccion.test.js src/api/espontaneo/controllers/__tests__/espontaneo.test.js src/api/espontaneo/services/__tests__/espontaneo.test.js src/api/movimiento/controllers/__tests__/movimiento.test.js src/api/audit-log/services/__tests__/audit-log-runtime.test.js src/utils/filtros-listado.test.js src/utils/movimientos.test.js",
     "console": "strapi console",
     "deploy": "strapi deploy",
     "dev": "strapi develop",
