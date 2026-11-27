@@ -14,6 +14,24 @@ function setGlobalStrapi(t, strapi) {
   });
 }
 
+function mockCoreCreate(t, controller, implementation) {
+  const coreController = Object.getPrototypeOf(controller);
+  const originalCreate = coreController.create;
+  coreController.create = implementation;
+  t.after(() => {
+    coreController.create = originalCreate;
+  });
+}
+
+function mockCoreUpdate(t, controller, implementation) {
+  const coreController = Object.getPrototypeOf(controller);
+  const originalUpdate = coreController.update;
+  coreController.update = implementation;
+  t.after(() => {
+    coreController.update = originalUpdate;
+  });
+}
+
 test('reporte extrae filtros de query y pasa page convertida al servicio', async (t) => {
   const mockResult = {
     results: [
@@ -455,4 +473,190 @@ test('exportar propaga errores del servicio sin configurar headers', async (t) =
   await assert.rejects(() => controller.exportar(ctx), (err) => err === error);
 
   assert.deepEqual(headers, []);
+});
+
+test('create rechaza usuarios no autenticados', async (t) => {
+  let baseCreateCalled = false;
+  const unauthorizedResult = { status: 401 };
+  const strapi = {};
+  setGlobalStrapi(t, strapi);
+
+  const controller = movimientoControllerFactory({ strapi });
+  mockCoreCreate(t, controller, async () => {
+    baseCreateCalled = true;
+  });
+
+  const ctx = {
+    state: {},
+    request: { body: { data: { amount: 100 } } },
+    unauthorized: (message) => {
+      assert.equal(message, 'Se requiere un usuario autenticado');
+      return unauthorizedResult;
+    },
+  };
+
+  const result = await controller.create(ctx);
+
+  assert.equal(result, unauthorizedResult);
+  assert.equal(baseCreateCalled, false);
+  assert.deepEqual(ctx.request.body, { data: { amount: 100 } });
+});
+
+test('create agrega el documentId del usuario a data y delega al create base', async (t) => {
+  const baseResult = { data: { id: 1 } };
+  let receivedContext;
+  const strapi = {};
+  setGlobalStrapi(t, strapi);
+
+  const controller = movimientoControllerFactory({ strapi });
+  mockCoreCreate(t, controller, async (ctx) => {
+    receivedContext = ctx;
+    return baseResult;
+  });
+
+  const ctx = {
+    state: { user: { id: 10, documentId: 'user-doc-10' } },
+    request: {
+      body: {
+        locale: 'es',
+        data: { amount: 100, type: 'HABER', user: 'user-provided' },
+      },
+    },
+  };
+
+  const result = await controller.create(ctx);
+
+  assert.equal(result, baseResult);
+  assert.equal(receivedContext, ctx);
+  assert.deepEqual(ctx.request.body, {
+    locale: 'es',
+    data: { amount: 100, type: 'HABER', user: 'user-doc-10' },
+  });
+});
+
+test('create crea data con el usuario cuando el body no trae data', async (t) => {
+  const strapi = {};
+  setGlobalStrapi(t, strapi);
+
+  const controller = movimientoControllerFactory({ strapi });
+  mockCoreCreate(t, controller, async (ctx) => ctx.request.body);
+
+  const ctx = {
+    state: { user: { documentId: 'user-doc-20' } },
+    request: {},
+  };
+
+  const result = await controller.create(ctx);
+
+  assert.deepEqual(ctx.request.body, { data: { user: 'user-doc-20' } });
+  assert.equal(result, ctx.request.body);
+});
+
+test('create propaga errores del create base', async (t) => {
+  const error = new Error('Core create failed');
+  const strapi = {};
+  setGlobalStrapi(t, strapi);
+
+  const controller = movimientoControllerFactory({ strapi });
+  mockCoreCreate(t, controller, async () => {
+    throw error;
+  });
+
+  const ctx = {
+    state: { user: { documentId: 'user-doc-30' } },
+    request: { body: { data: { amount: 100 } } },
+  };
+
+  await assert.rejects(() => controller.create(ctx), (err) => err === error);
+});
+
+test('update elimina saldo y user de data antes de delegar al update base', async (t) => {
+  const baseResult = { data: { id: 1 } };
+  let receivedContext;
+  const strapi = {};
+  setGlobalStrapi(t, strapi);
+
+  const controller = movimientoControllerFactory({ strapi });
+  mockCoreUpdate(t, controller, async (ctx) => {
+    receivedContext = ctx;
+    return baseResult;
+  });
+
+  const ctx = {
+    params: { documentId: 'mov-doc' },
+    request: {
+      body: {
+        locale: 'es',
+        data: {
+          amount: 100,
+          description: 'Ajuste',
+          saldo: 999,
+          user: 'user-no-autorizado',
+        },
+      },
+    },
+  };
+
+  const result = await controller.update(ctx);
+
+  assert.equal(result, baseResult);
+  assert.equal(receivedContext, ctx);
+  assert.deepEqual(ctx.request.body, {
+    locale: 'es',
+    data: { amount: 100, description: 'Ajuste' },
+  });
+});
+
+test('update usa data vacío cuando el body es null', async (t) => {
+  const strapi = {};
+  setGlobalStrapi(t, strapi);
+
+  const controller = movimientoControllerFactory({ strapi });
+  mockCoreUpdate(t, controller, async (ctx) => ctx.request.body);
+
+  const ctx = {
+    params: { documentId: 'mov-doc' },
+    request: { body: null },
+  };
+
+  const result = await controller.update(ctx);
+
+  assert.deepEqual(ctx.request.body, { data: {} });
+  assert.equal(result, ctx.request.body);
+});
+
+test('update usa data vacío cuando el body no está definido', async (t) => {
+  const strapi = {};
+  setGlobalStrapi(t, strapi);
+
+  const controller = movimientoControllerFactory({ strapi });
+  mockCoreUpdate(t, controller, async (ctx) => ctx.request.body);
+
+  const ctx = {
+    params: { documentId: 'mov-doc' },
+    request: {},
+  };
+
+  const result = await controller.update(ctx);
+
+  assert.deepEqual(ctx.request.body, { data: {} });
+  assert.equal(result, ctx.request.body);
+});
+
+test('update propaga errores del update base', async (t) => {
+  const error = new Error('Core update failed');
+  const strapi = {};
+  setGlobalStrapi(t, strapi);
+
+  const controller = movimientoControllerFactory({ strapi });
+  mockCoreUpdate(t, controller, async () => {
+    throw error;
+  });
+
+  const ctx = {
+    params: { documentId: 'mov-doc' },
+    request: { body: { data: { amount: 100 } } },
+  };
+
+  await assert.rejects(() => controller.update(ctx), (err) => err === error);
 });
