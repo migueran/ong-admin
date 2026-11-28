@@ -51,6 +51,8 @@ test('listado normaliza página, valida filtros y devuelve la respuesta del serv
   assert.equal(ctx.body, result);
 });
 
+// test('listado': página ausente, cero, negativa y string; filtros inválidos y errores del servicio.', async (t) => {});
+
 test('registrar pasa body y usuario, responde 201 con el pago envuelto en data', async (t) => {
   const pago = { documentId: 'pago-doc' };
   let received;
@@ -80,6 +82,8 @@ test('registrar pasa body y usuario, responde 201 con el pago envuelto en data',
   assert.equal(ctx.status, 201);
   assert.deepEqual(ctx.body, { data: pago });
 });
+
+// test('registrar': body vacío/nulo, status `201`, formato de respuesta y errores.', async (t) => {});
 
 test('update pasa parámetros, data y usuario al servicio y envuelve el resultado', async (t) => {
   const result = { documentId: 'pago-doc', description: 'Actualizado' };
@@ -114,3 +118,5 @@ test('update pasa parámetros, data y usuario al servicio y envuelve el resultad
   });
   assert.deepEqual(ctx.body, { data: result });
 });
+
+// test('update': preservación de parámetros originales, extracción de `body.data`, usuario, respuesta y errores.', async (t) => {});

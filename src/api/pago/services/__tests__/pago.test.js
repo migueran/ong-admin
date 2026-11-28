@@ -121,6 +121,12 @@ test('create rechaza referencia, tipo o asociación inválidos', async (t) => {
   }
 });
 
+// create
+// test('Referencia al movimiento por `documentId` y por `id`; referencia faltante o movimiento inexistente', async (t) => {});
+// test('Rechazo de tipo distinto de `DEBE`', async (t) => {});
+// test('Comprobación de asociación previa en cada tipo de detalle: aporte, espontáneo, recibo, pago y corrección', async (t) => {});
+// test('Verificar que `super.create` no se llama en los rechazos y que los errores de Strapi se propagan', async (t) => {});
+
 test('listado aplica filtros y consulta los pagos con proveedor poblado', async (t) => {
   const result = { results: [{ documentId: 'pago-doc' }], pagination: { page: 2, total: 1 } };
   let received;
@@ -159,6 +165,11 @@ test('listado aplica filtros y consulta los pagos con proveedor poblado', async 
     },
   });
 });
+
+// listado
+// test('Cuenta, fechas desde/hasta, ambos filtros y filtros vacíos', async (t) => {});
+// test('Orden, page size, relaciones pobladas y propagación de errores', async (t) => {});
+// test('Verificar específicamente el `populate` del proveedor', async (t) => {});
 
 test('registrar crea el movimiento y el pago con proveedor existente dentro de una transacción', async (t) => {
   const cuenta = { id: 4, documentId: 'cuenta-doc' };
@@ -370,6 +381,14 @@ test('registrar rechaza comprobante, usuario, movimiento, cuenta y proveedor inv
   }
 });
 
+// registrar
+// test('Comprobante obligatorio y trim de campos de texto.', async (t) => {});
+// test('Proveedor existente por `id` y `documentId`; proveedor ausente o inexistente.', async (t) => {});
+// test('Proveedor nuevo con nombre válido; nombre faltante; campos opcionales vacíos.', async (t) => {});
+// test('Usuario no autenticado, cuenta ausente/inexistente, importe inválido y fecha inválida.', async (t) => {});
+// test('Orden de operaciones y rollback ante fallos al crear proveedor o pago.', async (t) => {});
+// test('Verificar movimiento `DEBE`, moneda `ARS`, importe, cuenta, usuario, relación al movimiento y populate final.', async (t) => {});
+
 test('update actualiza el pago y captura auditoría del movimiento', async (t) => {
   const before = { documentId: 'pago-doc', movimiento: { id: 31 } };
   const after = { documentId: 'pago-doc', movimiento: { id: 31 }, description: 'Actualizado' };
@@ -457,3 +476,8 @@ test('update no captura auditoría cuando falta el usuario o el movimiento', asy
     });
   }
 });
+
+// update
+// test('`documentId` obligatorio; actualización y resultado preservado.', async (t) => {});
+// test('Auditoría cuando existen movimiento y usuario; no auditar cuando falta cualquiera de ellos o el movimiento no tiene `id`.', async (t) => {});
+// test('Errores de lectura inicial, actualización, lectura posterior y captura de auditoría.', async (t) => {});

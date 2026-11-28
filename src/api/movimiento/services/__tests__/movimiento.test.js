@@ -145,6 +145,16 @@ test('reporte propaga errores de la consulta paginada', async (t) => {
   await assert.rejects(() => service.reporte({}, 1), (err) => err === error);
 });
 
+// reporte
+// test('Filtros ausentes, solo cuenta, solo `desde`, solo `hasta` y rango completo', () => {});
+// test('Límites de fecha: desde `00:00:00` y hasta `23:59:59.999`', () => {});
+// test('Valores explícitos de `page` y `pageSize`; orden por `date` e `id` descendentes', () => {});
+// test('`populate` de cuenta y usuario', () => {});
+// test('Origen asociado para cada tipo: recibo, aporte, espontáneo, corrección y pago; verifica sus `populate` específicos', () => {});
+// test('Varios movimientos con mezcla de orígenes, más uno sin origen', () => {});
+// test('`DEBE`/`HABER` con importe numérico/string y preservación de propiedades originales', () => {});
+// test('Resultados vacíos, errores de `findPage` y errores al consultar detalles', () => {});
+
 test('exportar genera un XLSX con encabezados y datos de movimientos', async (t) => {
   const movement = {
     id: 1,
@@ -210,6 +220,14 @@ test('exportar genera un XLSX con encabezados y datos de movimientos', async (t)
   assert.equal(row.getCell(7).value, 142.75);
   assert.equal(row.getCell(8).value, 'Aporte noviembre');
 });
+
+// exportar
+// test('Repite casos de filtros y orden, usando `findMany` sin paginación', () => {});
+// test('Comprueba columnas, encabezados, anchos, negrita y formato de fecha', () => {});
+// test('Comprueba cada tipo de origen, los valores de debe/haber/saldo y su conversión numérica', () => {});
+// test('Cuenta o usuario ausentes; nombre completo, fallback a email y usuario vacío', () => {});
+// test('Detalle con `description`, fallback a `nroComprobante` y detalle vacío', () => {});
+// test('Exportación sin movimientos y propagación de errores de consulta o escritura del archivo', () => {});
 
 test('create crea un movimiento HABER en transacción y suma al saldo previo', async (t) => {
   const cuenta = { id: 4, documentId: 'cuenta-doc' };
@@ -336,3 +354,11 @@ test('create rechaza datos inválidos y cuentas inexistentes sin crear el movimi
     });
   }
 });
+
+// create
+// test('`HABER` suma y `DEBE` resta; saldo inicial cero y redondeo a dos decimales', () => {});
+// test('Montos válidos como número y string; valores cero, negativos, no numéricos y vacíos', () => {});
+// test('Tipos distintos de `DEBE`/`HABER`; cuenta requerida, referencias por `documentId` o por `id`, y cuenta inexistente', () => {});
+// test('Verifica lookup del último movimiento, transacción, parámetros originales y saldo enviado a `super.create`', () => {});
+// test('Propagación de errores al consultar cuenta, último movimiento o al crear', () => {});
+// test('Llamadas concurrentes para verificar que `enCola` evita cálculos de saldo sobre un mismo valor previo', () => {});

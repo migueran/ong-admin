@@ -30,19 +30,24 @@ test('registrar pasa body y usuario y responde 201 con el recibo envuelto', asyn
   };
   setGlobalStrapi(t, strapi);
 
+
   const controller = reciboControllerFactory({ strapi });
   const ctx = {
     request: { body: null },
     state: { user: { id: 17 } },
     status: 200,
   };
-
+  
   await controller.registrar(ctx);
-
+  
   assert.deepEqual(received, { body: {}, user: { id: 17 } });
   assert.equal(ctx.status, 201);
   assert.deepEqual(ctx.body, { data: recibo });
 });
+
+// test('registrar': body vacío/nulo, status `201`, formato y errores del servicio.', () => {});
+
+// test('listado': página ausente, cero, negativa y string; filtros inválidos; errores del servicio.', () => {});
 
 test('update pasa parámetros, data y usuario y envuelve el resultado', async (t) => {
   const result = { documentId: 'recibo-doc', description: 'Actualizado' };
@@ -77,3 +82,7 @@ test('update pasa parámetros, data y usuario y envuelve el resultado', async (t
   });
   assert.deepEqual(ctx.body, { data: result });
 });
+
+
+// test('update': preservación de parámetros originales, extracción de `body.data`, usuario, respuesta y errores.', () => {});
+

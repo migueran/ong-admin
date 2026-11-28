@@ -120,6 +120,12 @@ test('create rechaza referencias, tipo o asociaciones inválidas', async (t) => 
   }
 });
 
+// create
+// test('Referencia al movimiento por `documentId` o `id`; referencia faltante y movimiento inexistente', () => {});
+// test('Rechazo de tipo distinto de `HABER`', () => {});
+// test('Movimiento asociado previamente a cada tipo de detalle', () => {});
+// test('Verificar que la creación base no ocurra ante errores y que sus errores se propaguen', () => {});
+
 test('listado aplica filtros y consulta recibos con las relaciones necesarias', async (t) => {
   const result = { results: [{ documentId: 'recibo-doc' }], pagination: { page: 2, total: 1 } };
   let received;
@@ -157,6 +163,12 @@ test('listado aplica filtros y consulta recibos con las relaciones necesarias', 
     },
   });
 });
+
+// listado
+// test('Sin filtros, filtros parciales y cuenta con rango de fechas', () => {});
+// test('Paginación y page size', () => {});
+// test('`populate` del movimiento y sus relaciones de cuenta/usuario', () => {});
+// test('Errores de consulta', () => {});
 
 test('registrar crea un movimiento HABER y el recibo en una transacción', async (t) => {
   const cuenta = { id: 4, documentId: 'cuenta-doc' };
@@ -281,6 +293,13 @@ test('registrar rechaza comprobante, usuario, fecha, importe o cuenta inválidos
   }
 });
 
+// registrar
+// test('Comprobante obligatorio y trim de comprobante/descripción', () => {});
+// test('Usuario ausente, cuenta faltante/inexistente, importe cero/negativo/no numérico y fecha faltante/inválida', () => {});
+// test('Referencias de cuenta por `id` y `documentId`', () => {});
+// test('Verificar transacción, payload del movimiento, payload del recibo, populate y propagación de errores', () => {});
+// test('Fallos al crear movimiento o recibo sin dejar un recibo parcial', () => {});
+
 test('update actualiza el recibo y captura auditoría del movimiento', async (t) => {
   const before = { documentId: 'recibo-doc', movimiento: { id: 31 } };
   const after = { documentId: 'recibo-doc', movimiento: { id: 31 }, description: 'Actualizado' };
@@ -368,3 +387,9 @@ test('update no captura auditoría cuando falta el usuario o el movimiento', asy
     });
   }
 });
+
+// update()
+// test('`documentId` obligatorio; actualización y resultado preservado', () => {});
+// test('Auditoría cuando existen movimiento y usuario', () => {});
+// test('No auditar si falta usuario, movimiento o su `id`', () => {});
+// test('Errores en lectura inicial, actualización, lectura posterior y captura de auditoría', () => {});
