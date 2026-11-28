@@ -10,7 +10,7 @@ import {
   texto,
 } from '../../../utils/movimientos';
 
-const { ValidationError } = errors;
+// const { ValidationError } = errors;
 const UID = 'api::espontaneo.espontaneo';
 const POPULATE = ['movimiento'];
 
@@ -47,15 +47,15 @@ export default factories.createCoreService(UID, () => ({
    * @returns Updated entity
    */
   async update(params: any = {}) {
+    const user = params.user || {};
+    const documentId = params.documentId;
+    const updateData = params.data || {};
+    if (!documentId) {
+      throw new Error('documentId is required');
+    }
     try {
       // Get user from params (passed by controller)
-      const user = params.user || {};
-      const documentId = params.documentId;
-      const updateData = params.data || {};
-      
-      if (!documentId) {
-        throw new Error('documentId is required');
-      }
+
 
       // 1. Fetch before state
       const beforeData = await strapi.documents(UID).findOne({
