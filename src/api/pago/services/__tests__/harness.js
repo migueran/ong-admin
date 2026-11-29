@@ -32,6 +32,7 @@ function mockCoreCreate(t, service, implementation) {
 
 module.exports = {
   setGlobalStrapi,
+  mockCoreCreate,
   PAGO_UID,
   MOVIMIENTO_UID,
   CUENTA_UID,

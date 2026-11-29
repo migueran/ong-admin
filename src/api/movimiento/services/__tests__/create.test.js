@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const movimientoServiceFactory = require('../../../../../dist/src/api/movimiento/services/movimiento.js').default;
 
-const { setGlobalStrapi, CUENTA_UID, MOVIMIENTO_UID } = require('./harness.js');
+const { setGlobalStrapi, mockCoreCreate, CUENTA_UID, MOVIMIENTO_UID } = require('./harness.js');
 
 test('create crea un movimiento HABER en transacción y suma al saldo previo', async (t) => {
   const cuenta = { id: 4, documentId: 'cuenta-doc' };

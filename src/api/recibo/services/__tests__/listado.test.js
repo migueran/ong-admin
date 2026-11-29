@@ -2,6 +2,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const reciboServiceFactory = require('../../../../../dist/src/api/recibo/services/recibo.js').default;
 
+const { setGlobalStrapi, RECIBO_UID } = require('./harness.js');
+
 test('listado aplica filtros y consulta recibos con las relaciones necesarias', async (t) => {
   const result = { results: [{ documentId: 'recibo-doc' }], pagination: { page: 2, total: 1 } };
   let received;

@@ -2,6 +2,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const reciboServiceFactory = require('../../../../../dist/src/api/recibo/services/recibo.js').default;
 
+const { setGlobalStrapi, RECIBO_UID, POPULATE } = require('./harness.js');
+
 test('update actualiza el recibo y captura auditoría del movimiento', async (t) => {
   const before = { documentId: 'recibo-doc', movimiento: { id: 31 } };
   const after = { documentId: 'recibo-doc', movimiento: { id: 31 }, description: 'Actualizado' };

@@ -29,4 +29,12 @@ function mockCoreCreate(t, service, implementation) {
   });
 }
 
-module.exports = {}
+module.exports = {
+  setGlobalStrapi,
+  mockCoreCreate,
+  RECIBO_UID,
+  MOVIMIENTO_UID,
+  CUENTA_UID,
+  DETALLE_UIDS,
+  POPULATE,
+};

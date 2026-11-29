@@ -1,3 +1,4 @@
+const assert = require('node:assert/strict');
 const CORRECCION_UID = 'api::correccion.correccion';
 const MOVIMIENTO_UID = 'api::movimiento.movimiento';
 const CUENTA_UID = 'api::cuenta.cuenta';

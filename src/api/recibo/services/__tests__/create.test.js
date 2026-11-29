@@ -2,6 +2,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const reciboServiceFactory = require('../../../../../dist/src/api/recibo/services/recibo.js').default;
 
+const { setGlobalStrapi, mockCoreCreate, MOVIMIENTO_UID, DETALLE_UIDS } = require('./harness.js');
+
 test('create acepta un movimiento HABER sin detalle previo', async (t) => {
   const movement = { id: 21, documentId: 'mov-doc', type: 'HABER' };
   const calls = [];

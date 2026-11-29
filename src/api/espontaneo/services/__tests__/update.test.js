@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const espontaneoServiceFactory = require('../../../../../dist/src/api/espontaneo/services/espontaneo.js').default;
 
-const { setGlobalStrapi } = require('./harness.js');
+const { setGlobalStrapi, ESPONTANEO_UID } = require('./harness.js');
 
 test('update captura snapshots antes y después de actualizar', async (t) => {
   const before = {

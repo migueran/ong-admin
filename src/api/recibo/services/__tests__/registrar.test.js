@@ -2,6 +2,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const reciboServiceFactory = require('../../../../../dist/src/api/recibo/services/recibo.js').default;
 
+const { setGlobalStrapi, CUENTA_UID, MOVIMIENTO_UID, RECIBO_UID, POPULATE } = require('./harness.js');
+
 test('registrar crea un movimiento HABER y el recibo en una transacción', async (t) => {
   const cuenta = { id: 4, documentId: 'cuenta-doc' };
   const calls = { queries: [], transaction: 0, movement: null, recibo: null };

@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const pagoServiceFactory = require('../../../../../dist/src/api/pago/services/pago.js').default;
 
-const { setGlobalStrapi, MOVIMIENTO_UID, DETALLE_UIDS } = require('./harness.js');
+const { setGlobalStrapi, mockCoreCreate, MOVIMIENTO_UID, DETALLE_UIDS } = require('./harness.js');
 
 test('create acepta un movimiento DEBE sin detalle previo', async (t) => {
   const movement = { id: 21, documentId: 'mov-doc', type: 'DEBE' };
