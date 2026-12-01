@@ -287,6 +287,18 @@ export enum TipoMovimiento {
       MOVIMIENTO ||--|| CORRECCION : "asociado a"
       MOVIMIENTO ||--|| CORRECCION : "asociado al movimiento"
 ```
+### Audit_logs
+```typescript
+// id, document_id, movimiento_id, before_data, after_data, changed_fields, user_id, timestamp, error_message, created_at, updated_at, published_at, created_by_id, updated_by_id, locale
+```
+- **Entity:**
+```mermaid
+  erDiagram
+  Audit_logs {
+    <!-- id, document_id, movimiento_id, before_data, after_data, changed_fields, user_id, timestamp, error_message, created_at, updated_at, published_at, created_by_id, updated_by_id, locale -->
+  }
+```
+
 ### Banco
 - **Model:**
 ```typescript
