@@ -287,16 +287,35 @@ export enum TipoMovimiento {
       MOVIMIENTO ||--|| CORRECCION : "asociado a"
       MOVIMIENTO ||--|| CORRECCION : "asociado al movimiento"
 ```
-### Audit_logs
+
+### Audit_log
+- **Model:**
 ```typescript
-// id, document_id, movimiento_id, before_data, after_data, changed_fields, user_id, timestamp, error_message, created_at, updated_at, published_at, created_by_id, updated_by_id, locale
+  interface AuditLog {
+    id: number;
+    movimientoId: Movimiento['id'];
+    beforeData: Record<string, unknown> | null;
+    afterData:  Record<string, unknown> | null;
+    changedFields: string[];
+    userId: AdminUser['id'];
+    error_message: string;
+    timestamp: Date | string;
+  }
 ```
 - **Entity:**
 ```mermaid
   erDiagram
-  Audit_logs {
-    <!-- id, document_id, movimiento_id, before_data, after_data, changed_fields, user_id, timestamp, error_message, created_at, updated_at, published_at, created_by_id, updated_by_id, locale -->
+  AUDIT_LOG {
+    int id PK
+    int movimiento_id FK
+    json before_data
+    json after_data
+    string[] changed_fields
+    int user_id FK "admin::user"
+    varchar error_message
+    timestamp timestamp
   }
+  MOVIMIENTO ||--o{ AUDIT_LOG : "registra"
 ```
 
 ### Banco

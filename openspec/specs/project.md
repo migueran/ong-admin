@@ -9,6 +9,8 @@ Este sistema proporciona herramientas para el cobro de los aportes de las grupo 
   - Recibo por venta de libros.
   - Aporte espontaneo anonimo.
   - Pago a proveedores.
+- Herramientas de control de cambios: Audit log
+- Correcciones: herramientas para rectificar movimientos ya cargados post balance.
 - Grupo: nombre, area, domicilio, Socio referente RSG Y referente alterno de cada grupo.
 - Area: nombre y descripción.
 - Socios: socios activos, Nombre y datos.
@@ -16,10 +18,20 @@ Este sistema proporciona herramientas para el cobro de los aportes de las grupo 
 - Banco.
 - Proveedores.
 - Usuarios: con el rol admin, writer, reader.
+- Balance y cierre de año fiscal.
+- Plan de Cuentas: cada Movimiento esta asociado a una cuenta administrativa, con un sistema de herencia: por ejemplo 1: Activo, 1.1:banco, 1.1.1: caja ahorro banco provincia, 1.1.2: caja efectivo, 2:Pasivo, 2.1: Proveedores, 2.1.1: servicios, 2.1.1.1: Edenor(luz)
+
+### Seguridad en los datos y concordancia de movimientos
+- Cada movimiento corresponde a solo un tipo.
+- Los movimientos se bloquean automaticamente al hacer un balance. No hay bloqueo desde la aplicación.
+  - los movimientos no bloqueados se pueden modificar desde el sistema, y se genera automaticamnte un auditlog.
+  - los movimientos bloqueados se modifican con una corrección, que anula el modificado y generá un nuevo movimiento corregido.
+  - el sistema, internamente, maneja con metodos distintos los cambios y correcciones para cuando se modifica el saldo (o sea cambia monto o cuenta destino) porque debe modificar el saldo en los siguientes movimientos.
+
 
 ## Tech Stack
-- **Framework:** Strapi (v4/v5)
-- **Runtime:** Node.js (>=18.x)
+- **Framework:** Strapi (5.59.0)
+- **Runtime:** Node.js (>=20)
 - **Database:** MySQL
 - **Language:** TypeScript
 - **Package Manager:** npm / pnpm

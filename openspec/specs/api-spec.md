@@ -3,7 +3,7 @@
 Este documento detalla los endpoints, contratos de datos y códigos de estado para los servicios del proyecto.
 
 ## 🚀 Base URL
-*   **Desarrollo:** `http://localhost:8080/api/v1`
+*   **Desarrollo:** `http://localhost:1337/api/`
 *   **Producción:** `https://naranom.ong/administracion`
 ---
 
@@ -103,17 +103,92 @@ Todas las rutas protegidas requieren el encabezado:
   - `PUT /movimientos/[id]`
     *   **Método:** `PUT`
     *   **Autenticación Requerida:** Sí
+    * **Nota:**: Una modificacion de un movimiento no bloqueado genera automaticamente un audit log con el registro de los cambios. Un movimiento bloqueado no se puede modificar, se anula y genera otro movimiento con los datos modificados y una correccion que los enlaza.
 
   - `DELETE /movimientos/[id]`
     *   **Método:** `DELETE`
     *   **Autenticación Requerida:** Sí
-    *   **Nota:** siempre rechazado; los movimientos no se pueden eliminar (solo se eliminan internamente al dar de baja un pago o una corrección).
+    *   **Nota:** siempre rechazado; los movimientos no se pueden eliminar (solo se anulan internamente mediante una corrección).
 
-  - `GET /ong/movimientos/reporte?cuenta=[documentId]&desde=YYYY-MM-DD&hasta=YYYY-MM-DD&page=[n]` (admin)
+  - `GET /movimientos/reporte?cuenta=[documentId]&desde=YYYY-MM-DD&hasta=YYYY-MM-DD&page=[n]` (admin)
     *   **Descripción:** movimientos paginados con `origen` (Recibo, Aporte, Espontáneo, Corrección, Pago, Sin origen), `detalle`, `debe` y `haber`.
 
-  - `GET /ong/movimientos/exportar?cuenta=&desde=&hasta=` (admin)
+  - `GET /movimientos/exportar?cuenta=&desde=&hasta=` (admin)
     *   **Descripción:** descarga `movimientos.xlsx` con todos los movimientos filtrados.
+
+### Correccion
+  - `GET /correcciones`
+    *   **Método:** `GET`
+    *   **Autenticación Requerida:** Sí
+
+    - `GET /correcciones?startDate=2026-01-01&endDate=2026-01-31`
+      *   **Método:** `GET`
+      *   **Autenticación Requerida:** Sí
+
+    - `GET /correcciones?MovimientoId=[id]`
+      *   **Método:** `GET`
+      *   **Autenticación Requerida:** Sí
+
+    - `GET /correcciones?UserId=[id]`
+      *   **Método:** `GET`
+      *   **Autenticación Requerida:** Sí
+
+  - `GET /correcciones/[id]`
+    *   **Método:** `GET`
+    *   **Autenticación Requerida:** Sí
+
+  - `POST /correcciones`
+    *   **Método:** `POST`
+    *   **Autenticación Requerida:** Sí
+
+  - `PUT /correcciones/[id]`
+    *   **Método:** `PUT`
+    *   **Autenticación Requerida:** Sí
+
+  - `DELETE /correcciones/[id]`
+    *   **Método:** `DELETE`
+    *   **Autenticación Requerida:** Sí
+    *   **Nota:** siempre rechazado; los correcciones no se pueden eliminar.
+
+  - `GET /correcciones/reporte?cuenta=[documentId]&desde=YYYY-MM-DD&hasta=YYYY-MM-DD&page=[n]` (admin)
+    *   **Descripción:** correcciones paginados con `origen` (Recibo, Aporte, Espontáneo, Movimiento, Pago, Sin origen), `detalle`, `debe` y `haber`.
+
+### Audit Log
+  - `GET /audit-logs`
+    *   **Método:** `GET`
+    *   **Autenticación Requerida:** Sí
+
+    - `GET /audit-logs?startDate=2026-01-01&endDate=2026-01-31`
+      *   **Método:** `GET`
+      *   **Autenticación Requerida:** Sí
+
+    - `GET /audit-logs?MovimientoId=[id]`
+      *   **Método:** `GET`
+      *   **Autenticación Requerida:** Sí
+
+    - `GET /audit-logs?UserId=[id]`
+      *   **Método:** `GET`
+      *   **Autenticación Requerida:** Sí
+
+  - `GET /audit-logs/[id]`
+    *   **Método:** `GET`
+    *   **Autenticación Requerida:** Sí
+
+  - `POST /audit-logs`
+    *   **Método:** `POST`
+    *   **Autenticación Requerida:** Sí
+
+  - `PUT /audit-logs/[id]`
+    *   **Método:** `PUT`
+    *   **Autenticación Requerida:** Sí
+
+  - `DELETE /audit-logs/[id]`
+    *   **Método:** `DELETE`
+    *   **Autenticación Requerida:** Sí
+    *   **Nota:** siempre rechazado; los audit-logs no se pueden eliminar.
+
+  - `GET /audit-logs/reporte?cuenta=[documentId]&desde=YYYY-MM-DD&hasta=YYYY-MM-DD&page=[n]` (admin)
+    *   **Descripción:** audit-logs paginados con `origen` (Recibo, Aporte, Espontáneo, Movimiento, Pago, Sin origen), `detalle`, `debe` y `haber`.
 
 ### Aporte
   - `GET /aportes`
