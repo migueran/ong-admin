@@ -62,15 +62,15 @@ export function useMovimientosApi(recurso: string) {
   return {
     async list(page: number, filtros: FiltrosReporte = {}) {
       const q = [...filtrosQuery({ ...filtros, cuenta: filtros.cuenta === TODAS ? undefined : filtros.cuenta }), `page=${page}`].join('&');
-      const { data } = await get(`/ong/${recurso}?${q}`);
+      const { data } = await get(`/${recurso}?${q}`);
       return data as { results: Doc[]; pagination: Page };
     },
     async registrar(body: Record<string, unknown>) {
-      const { data } = await post(`/ong/${recurso}`, body);
+      const { data } = await post(`/${recurso}`, body);
       return data.data as Doc;
     },
     async cambiarCuenta(documentId: string, cuenta: string) {
-      const { data } = await put(`/ong/${recurso}/${documentId}/cuenta`, { cuenta });
+      const { data } = await put(`/${recurso}/${documentId}/cuenta`, { cuenta });
       return data.data as Doc;
     },
   };
@@ -79,7 +79,7 @@ export function useMovimientosApi(recurso: string) {
 export function useMovimientosCorregibles() {
   const { get } = useFetchClient();
   return async () => {
-    const { data } = await get('/ong/correcciones/movimientos');
+    const { data } = await get('/correcciones/movimientos');
     return data.data as Doc[];
   };
 }
@@ -97,12 +97,12 @@ export function useReporteMovimientosApi() {
   return {
     async list(filtros: FiltrosReporte, page: number) {
       const q = [...filtrosQuery(filtros), `page=${page}`].join('&');
-      const { data } = await get(`/ong/movimientos/reporte?${q}`);
+      const { data } = await get(`/movimientos/reporte?${q}`);
       return data as { results: Doc[]; pagination: Page };
     },
     async exportar(filtros: FiltrosReporte) {
       const q = filtrosQuery(filtros).join('&');
-      const { data } = await get(`/ong/movimientos/exportar?${q}`, { responseType: 'blob' });
+      const { data } = await get(`/movimientos/exportar?${q}`, { responseType: 'blob' });
       return data as Blob;
     },
   };

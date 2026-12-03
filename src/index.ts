@@ -45,7 +45,6 @@ export default {
 
     strapi.server.routes({
       type: 'admin',
-      prefix: '/ong',
       routes: [
         ...rutasSinCambiarCuenta('pago', 'pagos'),
         ...rutasConCambiarCuenta('correccion', 'correcciones'),

@@ -23,8 +23,8 @@ test('el listado envía página y filtros opcionales a la ruta existente', async
   const api = apiModule.useMovimientosApi('recibos');
   await api.list(2, { cuenta: 'id /+', desde: '2024-01-01', hasta: '2024-01-31' });
   await api.list(1, { cuenta: apiModule.TODAS, desde: '', hasta: '' });
-  assert.equal(calls[0], '/ong/recibos?cuenta=id%20%2F%2B&desde=2024-01-01&hasta=2024-01-31&page=2');
-  assert.equal(calls[1], '/ong/recibos?page=1');
+  assert.equal(calls[0], '/recibos?cuenta=id%20%2F%2B&desde=2024-01-01&hasta=2024-01-31&page=2');
+  assert.equal(calls[1], '/recibos?page=1');
 });
 
 test('el listado de áreas incluye la página solicitada y el orden ascendente por nombre', async () => {
