@@ -23,7 +23,7 @@ export const DataTable = ({
 }: {
   headers: string[];
   rows: { doc: Doc; cells: React.ReactNode[] }[];
-  onEdit: (doc: Doc) => void;
+  onEdit?: (doc: Doc) => void;
   onDelete?: (doc: Doc) => void;
   onView?: (doc: Doc) => void;
   onToggleLock?: (doc: Doc) => void;
@@ -56,9 +56,11 @@ export const DataTable = ({
                   <Eye />
                 </IconButton>
               )}
-              <IconButton label="Editar" disabled={!!doc.bloqueado} onClick={() => onEdit(doc)}>
-                <Pencil />
-              </IconButton>
+              {onEdit && (
+                <IconButton label="Editar" disabled={!!doc.bloqueado} onClick={() => onEdit(doc)}>
+                  <Pencil />
+                </IconButton>
+              )}
               {onDelete && (
                 <IconButton label="Eliminar" disabled={!!doc.bloqueado} onClick={() => onDelete(doc)}>
                   <Trash />

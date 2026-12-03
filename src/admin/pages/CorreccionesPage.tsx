@@ -7,13 +7,11 @@ import type { Doc } from '../api';
 import { useListadoMovimientos } from '../components/useListadoMovimientos';
 import {
   AmountInput,
-  ConfirmDelete,
   DataTable,
   DateInput,
   FormModal,
   Pager,
-   Select,
-  Text,
+  Select,
   TextMultiline,
   ViewModal
 } from '../components';
@@ -41,10 +39,9 @@ const CorreccionesPage = () => {
   const [movimientos, setMovimientos] = React.useState<Doc[]>([]);
   const [cuentas, setCuentas] = React.useState<Doc[]>([]);
 
-  const [editing, setEditing] = React.useState<Doc | 'nuevo' | null>(null);
+  const [creating, setCreating] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [toDelete, setToDelete] = React.useState<Doc | null>(null);
   const [viewing, setViewing] = React.useState<Doc | null>(null);
 
   const [corregido, setCorregido] = React.useState('');
@@ -74,16 +71,16 @@ const CorreccionesPage = () => {
     setPage(1);
   };
 
-  const openForm = (doc: Doc | 'nuevo') => {
-    setEditing(doc);
+  const openForm = () => {
+    setCreating(true);
     setError(null);
     setCorregido('');
     setType('');
     setAmount('');
     setDate(hoy());
     setDescription('');
-    setCuenta(doc === 'nuevo' ? '' : doc.movimiento?.cuenta?.documentId ?? '');
-    if (doc === 'nuevo') listarMovimientos().then(setMovimientos).catch(() => undefined);
+    setCuenta('');
+    listarMovimientos().then(setMovimientos).catch(() => undefined);
   };
 
   const save = async () => {
@@ -91,24 +88,20 @@ const CorreccionesPage = () => {
     setSaving(true);
     setError(null);
     try {
-      if (editing === 'nuevo') {
-        if (!corregido) throw new Error('Elegí el movimiento a corregir');
-        if (!type) throw new Error('Elegí Debe o Haber');
-        if (!(Number(amount) > 0)) throw new Error('El monto debe ser mayor a cero');
-        if (!date) throw new Error('La fecha es obligatoria');
-        await correccionesApi.registrar({
-          movimientoCorregido: corregido,
-          type,
-          cuenta,
-          amount: Number(amount),
-          date: new Date(`${date}T00:00:00`).toISOString(),
-          description: description.trim() || null,
-        });
-      } else if (editing && cuenta !== editing.movimiento?.cuenta?.documentId) {
-        await correccionesApi.cambiarCuenta(editing.documentId, cuenta);
-      }
+      if (!corregido) throw new Error('Elegí el movimiento a corregir');
+      if (!type) throw new Error('Elegí Debe o Haber');
+      if (!(Number(amount) > 0)) throw new Error('El monto debe ser mayor a cero');
+      if (!date) throw new Error('La fecha es obligatoria');
+      await correccionesApi.registrar({
+        movimientoCorregido: corregido,
+        type,
+        cuenta,
+        amount: Number(amount),
+        date: new Date(`${date}T00:00:00`).toISOString(),
+        description: description.trim() || null,
+      });
       toggleNotification({ type: 'success', message: 'Rectificación guardada' });
-      setEditing(null);
+      setCreating(false);
       await load();
     } catch (e) {
       setError(errMsg(e));
@@ -126,29 +119,13 @@ const CorreccionesPage = () => {
     }
   };
 
-  const confirmDelete = async () => {
-    if (!toDelete) return;
-    try {
-      await api.remove(UIDS.correccion, toDelete.documentId);
-      toggleNotification({ type: 'success', message: 'Rectificación eliminada' });
-      setToDelete(null);
-      if (rows.length === 1 && page > 1) setPage(page - 1);
-      else await load();
-    } catch (e) {
-      setToDelete(null);
-      toggleNotification({ type: 'danger', message: errMsg(e) });
-    }
-  };
-
-  const esNuevo = editing === 'nuevo';
-
   return (
     <Page.Main>
       <Layouts.Header
         title="Rectificaciones"
-        subtitle="Alta, baja y modificación de rectificaciones de movimientos"
+        subtitle="Alta y consulta de rectificaciones de movimientos"
         primaryAction={
-          <Button startIcon={<Plus />} onClick={() => openForm('nuevo')}>
+          <Button startIcon={<Plus />} onClick={openForm}>
             Nueva rectificación
           </Button>
         }
@@ -184,8 +161,6 @@ const CorreccionesPage = () => {
                 ],
               }))}
               onView={setViewing}
-              onEdit={openForm}
-              onDelete={setToDelete}
               onToggleLock={toggleLock}
             />
             <Pager page={pageInfo} onChange={setPage} />
@@ -194,25 +169,21 @@ const CorreccionesPage = () => {
       </Layouts.Content>
 
       <FormModal
-        open={editing !== null}
-        title={esNuevo ? 'Nueva rectificación' : 'Editar rectificación (solo cuenta)'}
+        open={creating}
+        title="Nueva rectificación"
         saving={saving}
         error={error}
-        onClose={() => setEditing(null)}
+        onClose={() => setCreating(false)}
         onSubmit={save}
       >
-        {esNuevo && (
-          <>
-            <Select
-              label="Movimiento a Rectificar"
-              required
-              value={corregido}
-              onChange={setCorregido}
-              options={movimientos.map((m) => ({ value: m.documentId, label: movLabel(m) }))}
-            />
-            <Select label="Tipo" required value={type} onChange={setType} options={TIPOS} />
-          </>
-        )}
+        <Select
+          label="Movimiento a Rectificar"
+          required
+          value={corregido}
+          onChange={setCorregido}
+          options={movimientos.map((m) => ({ value: m.documentId, label: movLabel(m) }))}
+        />
+        <Select label="Tipo" required value={type} onChange={setType} options={TIPOS} />
         <Select
           label="Cuenta"
           required
@@ -220,18 +191,9 @@ const CorreccionesPage = () => {
           onChange={setCuenta}
           options={cuentas.map((c) => ({ value: c.documentId, label: c.name }))}
         />
-        {esNuevo ? (
-          <>
-            <AmountInput amount={amount} onChange={setAmount} required />
-            <DateInput date={date} setDate={setDate} required/>
-            {/* <Text label="Descripción" multiline value={description} onChange={setDescription} /> */}
-            <TextMultiline label="Descripción" value={description} onChange={setDescription} />
-          </>
-        ) : (
-          editing && (
-            <Text label="Saldo" disabled value={money(editing.movimiento?.saldo)} onChange={() => undefined} />
-          )
-        )}
+        <AmountInput amount={amount} onChange={setAmount} required />
+        <DateInput date={date} setDate={setDate} required/>
+        <TextMultiline label="Descripción" value={description} onChange={setDescription} />
       </FormModal>
 
       <ViewModal
@@ -250,13 +212,6 @@ const CorreccionesPage = () => {
           ['Descripción', viewing?.description],
           ['Bloqueado', viewing?.bloqueado ? 'Sí' : 'No'],
         ]}
-      />
-
-      <ConfirmDelete
-        open={toDelete !== null}
-        message="¿Eliminar la rectificación y su movimiento?" //mrando //borrar esta opcion
-        onCancel={() => setToDelete(null)}
-        onConfirm={confirmDelete}
       />
     </Page.Main>
   );

@@ -143,41 +143,6 @@ export function registrarDetalle<T>(
   });
 }
 
-// Solo cambia la cuenta: se recrea el movimiento para que sea el último de la cuenta destino.
-export function cambiarCuentaDetalle(uid: string, documentId: string, cuentaRef: unknown, populate: object) {
-  return enCola(() =>
-    strapi.db.transaction(async () => {
-      const detalle = await strapi.db.query(uid).findOne({
-        where: { documentId },
-        populate: { movimiento: { populate: { cuenta: true, user: true } } },
-      });
-      if (!detalle) throw new ValidationError('registro no existe');
-      if (detalle.bloqueado) throw new ValidationError('El registro está bloqueado y no puede modificarse');
-
-      const actual = detalle.movimiento;
-      const destino = await getCuenta(cuentaRef);
-      if (destino.id !== actual.cuenta.id) {
-        await assertEsUltimo(actual, actual.cuenta.id);
-        const saldo = await calcularSaldo(destino.id, actual.type, Number(actual.amount));
-        const nuevo = await strapi.documents(MOVIMIENTO_UID).create({
-          data: {
-            date: actual.date,
-            type: actual.type,
-            amount: actual.amount,
-            currency: actual.currency,
-            cuenta: destino.id,
-            user: actual.user.id,
-            saldo,
-          },
-        });
-        await strapi.db.query(uid).update({ where: { id: detalle.id }, data: { movimiento: nuevo.id } });
-        await eliminarMovimiento(actual.documentId);
-      }
-      return strapi.documents(uid as any).findOne({ documentId, populate: populate as any });
-    })
-  );
-}
-
 export function listadoDetalle(uid: string, page: number, populate: object, filtros: FiltrosListado = {}, pageSize = 10) {
   return strapi.db.query(uid).findPage({
     page,

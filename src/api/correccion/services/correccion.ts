@@ -4,7 +4,6 @@ import type { FiltrosListado } from '../../../utils/filtros-listado';
 import {
   assertSinDetalle,
   assertTipo,
-  cambiarCuentaDetalle,
   getMovimiento,
   listadoDetalle,
   registrarDetalle,
@@ -63,9 +62,5 @@ export default factories.createCoreService('api::correccion.correccion', () => (
         populate: POPULATE as any,
       })
     );
-  },
-
-  cambiarCuenta(documentId: string, cuenta: unknown) {
-    return cambiarCuentaDetalle(CORRECCION, documentId, cuenta, POPULATE);
   },
 }));

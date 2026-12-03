@@ -15,30 +15,21 @@ export default {
     // para autenticarse con la sesión del panel (ctx.state.user = admin logueado).
     const policies = ['admin::isAuthenticatedAdmin'];
     
-    // Helper para rutas que SI incluyen cambiarCuenta (solo Correcciones)
-    const rutasConCambiarCuenta = (api: string, plural: string) => {
+    const rutasAlta = (api: string, plural: string) => {
       const info = { apiName: api };
       const handler = (accion: string) => `${api}.${accion}`;
       return [
         { method: 'GET' as const, path: `/${plural}`, handler: handler('listado'), config: { policies }, info },
         { method: 'POST' as const, path: `/${plural}`, handler: handler('registrar'), config: { policies }, info },
-        {
-          method: 'PUT' as const,
-          path: `/${plural}/:documentId/cuenta`,
-          handler: handler('cambiarCuenta'),
-          config: { policies },
-          info,
-        },
       ];
     };
 
-    // Helper para rutas sin cambiarCuenta (Recibo, Aporte, Pago, Espontáneo)
-    const rutasSinCambiarCuenta = (api: string, plural: string) => {
+    // Recibo, Aporte, Pago y Espontáneo también admiten edición.
+    const rutasConUpdate = (api: string, plural: string) => {
       const info = { apiName: api };
       const handler = (accion: string) => `${api}.${accion}`;
       return [
-        { method: 'GET' as const, path: `/${plural}`, handler: handler('listado'), config: { policies }, info },
-        { method: 'POST' as const, path: `/${plural}`, handler: handler('registrar'), config: { policies }, info },
+        ...rutasAlta(api, plural),
         { method: 'PUT' as const, path: `/${plural}/:documentId`, handler: handler('update'), config: { policies }, info },
       ];
     };
@@ -46,8 +37,8 @@ export default {
     strapi.server.routes({
       type: 'admin',
       routes: [
-        ...rutasSinCambiarCuenta('pago', 'pagos'),
-        ...rutasConCambiarCuenta('correccion', 'correcciones'),
+        ...rutasConUpdate('pago', 'pagos'),
+        ...rutasAlta('correccion', 'correcciones'),
         {
           method: 'GET' as const,
           path: '/movimientos/reporte',
@@ -69,9 +60,9 @@ export default {
           config: { policies },
           info: { apiName: 'correccion' },
         },
-        ...rutasSinCambiarCuenta('aporte', 'aportes'),
-        ...rutasSinCambiarCuenta('espontaneo', 'espontaneos'),
-        ...rutasSinCambiarCuenta('recibo', 'recibos'),
+        ...rutasConUpdate('aporte', 'aportes'),
+        ...rutasConUpdate('espontaneo', 'espontaneos'),
+        ...rutasConUpdate('recibo', 'recibos'),
       ],
     });
 
