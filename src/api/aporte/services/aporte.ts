@@ -16,7 +16,7 @@ import {
 const { ValidationError } = errors;
 const UID = 'api::aporte.aporte';
 const POPULATE = ['movimiento', 'grupo'];
-const EDITABLES = ['bloqueado', 'description', 'grupo', 'date'];
+const EDITABLES = ['description', 'grupo', 'date'];
 
 export default factories.createCoreService(UID, () => ({
   async create(params: any) {
@@ -72,7 +72,13 @@ export default factories.createCoreService(UID, () => ({
         });
 
         if (!beforeData) throw new ValidationError('El aporte no existe');
-        assertEditable({ bloqueado: beforeData.bloqueado === true }, updateData, EDITABLES);
+        const movimiento = 'movimiento' in beforeData && typeof beforeData.movimiento === 'object'
+          ? beforeData.movimiento
+          : null;
+        if (movimiento && 'bloqueado' in movimiento && movimiento.bloqueado === true) {
+          throw new ValidationError('El registro está bloqueado y no puede modificarse');
+        }
+        assertEditable({}, updateData, EDITABLES);
 
         if ('grupo' in updateData) {
           const where = refWhere(updateData.grupo);
@@ -87,9 +93,6 @@ export default factories.createCoreService(UID, () => ({
         if ('description' in updateData) updateData.description = texto(updateData.description) ?? null;
 
         const { date, ...aporteData } = updateData;
-        const movimiento = 'movimiento' in beforeData && typeof beforeData.movimiento === 'object'
-          ? beforeData.movimiento
-          : null;
         if (date !== undefined) {
           if (!movimiento || !('documentId' in movimiento) || typeof movimiento.documentId !== 'string' || !movimiento.documentId) {
             throw new ValidationError('El aporte no tiene movimiento');

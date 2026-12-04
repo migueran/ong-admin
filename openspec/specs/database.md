@@ -109,6 +109,7 @@ export enum TipoMovimiento {
     amount: number;
     currency: Currency;
     saldo: number;
+    bloqueado: boolean; // default false
     userId: AdminUser['id']; // usuario admin logueado
   }
 ```
@@ -123,6 +124,7 @@ export enum TipoMovimiento {
           decimal amount
           varchar currency "enum: ARS | USS"
           decimal saldo
+          boolean bloqueado "default false"
           int user_id FK "admin::user"
       }
       CUENTA ||--o{ MOVIMIENTO : "asociado a"
@@ -135,7 +137,6 @@ export enum TipoMovimiento {
     movimientoId: Movimiento['id'];
     description: string;
     grupoId: Grupo['id'];
-    bloqueado: boolean; // default false
   }
 ```
 - **Entity:**
@@ -146,7 +147,6 @@ export enum TipoMovimiento {
           int movimiento_id FK
           text description
           int grupo_id FK
-          boolean bloqueado "default false"
       }
       MOVIMIENTO ||--|| APORTE : "asociado a"
       GRUPO ||--o{ APORTE : "asociado a"
@@ -159,7 +159,6 @@ export enum TipoMovimiento {
     movimientoId: Movimiento['id'];
     description: string;
     aportante: string;
-    bloqueado: boolean; // default false
   }
 ```
 - **Entity:**
@@ -170,7 +169,6 @@ export enum TipoMovimiento {
           int movimiento_id FK
           text description
           text aportante
-          boolean bloqueado "default false"
       }
       MOVIMIENTO ||--|| ESPONTANEO : "asociado a"
 ```
@@ -182,7 +180,6 @@ export enum TipoMovimiento {
     nroComprobante: string;
     movimientoId: Movimiento['id'];
     description: string;
-    bloqueado: boolean; // default false
   }
 ```
 - **Entity:**
@@ -193,7 +190,6 @@ export enum TipoMovimiento {
           int movimiento_id FK
           text nro_comprobante
           text description
-          boolean bloqueado "default false"
       }
       MOVIMIENTO ||--|| RECIBO : "asociado a"
 ```
@@ -208,7 +204,6 @@ export enum TipoMovimiento {
     mail: string;
     phone: string;
     description: string;
-    bloqueado: boolean; // default false
   }
 ```
 - **Entity:**
@@ -222,7 +217,6 @@ export enum TipoMovimiento {
           text mail
           text phone
           text description
-          boolean bloqueado "default false"
       }
 ```
 ### Pago
@@ -234,7 +228,6 @@ export enum TipoMovimiento {
     proveedorId: Proveedor['id'];
     movimientoId: Movimiento['id'];
     description: string;
-    bloqueado: boolean; // default false
   }
 ```
 - **Entity:**
@@ -246,7 +239,6 @@ export enum TipoMovimiento {
           int proveedor_id FK
           int movimiento_id FK
           text description
-          boolean bloqueado "default false"
       }
       PROVEEDOR ||--o{ PAGO : "asociado a"
       MOVIMIENTO ||--|| PAGO : "asociado a"
@@ -261,7 +253,6 @@ export enum TipoMovimiento {
     type: TipoMovimiento;
     date: Date | string;
     description: string;
-    bloqueado: boolean; // default false
   }
 ```
 - **Entity:**
@@ -274,7 +265,6 @@ export enum TipoMovimiento {
           varchar type "enum: DEBE | HABER"
           timestamp date
           text description
-          boolean bloqueado "default false"
       }
       MOVIMIENTO ||--|| CORRECCION : "asociado a"
       MOVIMIENTO ||--|| CORRECCION : "asociado al movimiento"

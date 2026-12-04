@@ -47,6 +47,7 @@ The system SHALL allow users to create a new contribution record by selecting a 
 ### Requirement: Edit contribution (descripción, grupo y fecha)
 The system SHALL allow users to edit an unblocked contribution's description, grupo and date via `PUT /aportes/[id]`, which SHALL create an audit log entry. The edit form SHALL NOT allow creating a new grupo. If the contribution is blocked, all fields SHALL be disabled and a notice SHALL explain that it is blocked.
 The date input reads and updates `movimiento.date`; an aporte does not store a separate date.
+The blocked status is determined by `movimiento.bloqueado`; an aporte does not store its own blocked status.
 
 #### Scenario: User edits an unblocked contribution
 - **WHEN** user opens edit on an unblocked contribution, changes description, grupo or date, and saves
@@ -73,6 +74,10 @@ The contribution form SHALL display the lock status as a non-interactive icon. B
 #### Scenario: User views contribution lock status
 - **WHEN** user views a contribution row
 - **THEN** the icon identifies the contribution as blocked or unblocked without allowing the status to be changed
+
+#### Scenario: Existing contribution lock status is migrated
+- **WHEN** an existing contribution is blocked before the schema change
+- **THEN** its associated movimiento remains blocked after migration
 
 ### Requirement: Paginate contribution results
 The system SHALL provide pagination controls to navigate through contribution records when results exceed the page size. The user SHALL be able to move between pages while maintaining current filters.

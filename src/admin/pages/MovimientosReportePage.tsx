@@ -17,9 +17,9 @@ const datosDetalle = (m: Doc): [string, React.ReactNode][] => {
   const d = m.detalle;
   if (!d) return [];
   const comunes: [string, React.ReactNode][] = [
-    ['Fecha del documento', fecha(d.date)],
+    ['Fecha del documento', fecha(m.origen === 'Aporte' ? m.date : d.date)],
     ['Descripción', d.description],
-    ['Bloqueado', d.bloqueado ? 'Sí' : 'No'],
+    ['Bloqueado', (m.origen === 'Aporte' ? m.bloqueado : d.bloqueado) ? 'Sí' : 'No'],
   ];
   switch (m.origen) {
     case 'Pago':
@@ -52,12 +52,13 @@ const datosMovimiento = (m: Doc | null): [string, React.ReactNode][] => [
   ['Monto', money(m?.amount)],
   ['Moneda', m?.currency],
   ['Saldo', money(m?.saldo)],
+  ['Movimiento bloqueado', m?.bloqueado ? 'Sí' : 'No'],
   ...(m ? datosDetalle(m) : []),
 ];
 
 const TODAS = '__todas__';
 
-const HEADERS = ['', 'Tipo', 'Fecha', 'Cuenta', 'Usuario', 'Debe', 'Haber', 'Saldo', 'Acciones'];
+const HEADERS = ['', 'Tipo', 'Fecha', 'Cuenta', 'Usuario', 'Debe', 'Haber', 'Saldo', 'Bloqueado', 'Acciones'];
 
 const MovimientosReportePage = () => {
   const api = useApi();
@@ -187,6 +188,7 @@ const MovimientosReportePage = () => {
                         <Td><Typography>{money(m.debe)}</Typography></Td>
                         <Td><Typography>{money(m.haber)}</Typography></Td>
                         <Td><Typography>{money(m.saldo)}</Typography></Td>
+                        <Td><Typography>{m.bloqueado ? 'Sí' : 'No'}</Typography></Td>
                         <Td>
                           <IconButton label="Ver" onClick={() => setViewing(m)}>
                             <Eye />

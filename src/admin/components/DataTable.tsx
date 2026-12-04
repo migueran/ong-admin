@@ -22,6 +22,7 @@ export const DataTable = ({
   onToggleLock,
   showLockStatus,
   editBlocked,
+  getLockStatus = (doc) => !!doc.bloqueado,
 }: {
   headers: string[];
   rows: { doc: Doc; cells: React.ReactNode[] }[];
@@ -31,6 +32,7 @@ export const DataTable = ({
   onToggleLock?: (doc: Doc) => void;
   showLockStatus?: boolean;
   editBlocked?: boolean;
+  getLockStatus?: (doc: Doc) => boolean;
 }) => (
   <Table colCount={headers.length + 1} rowCount={rows.length}>
     <Thead>
@@ -61,27 +63,27 @@ export const DataTable = ({
                 </IconButton>
               )}
               {onEdit && (
-                <IconButton label="Editar" disabled={!!doc.bloqueado && !editBlocked} onClick={() => onEdit(doc)}>
+                <IconButton label="Editar" disabled={getLockStatus(doc) && !editBlocked} onClick={() => onEdit(doc)}>
                   <Pencil />
                 </IconButton>
               )}
               {onDelete && (
-                <IconButton label="Eliminar" disabled={!!doc.bloqueado} onClick={() => onDelete(doc)}>
+                <IconButton label="Eliminar" disabled={getLockStatus(doc)} onClick={() => onDelete(doc)}>
                   <Trash />
                 </IconButton>
               )}
               {onToggleLock && (
                 <IconButton
-                  label={doc.bloqueado ? 'Desbloquear' : 'Bloquear'}
-                  variant={doc.bloqueado ? 'danger-light' : 'tertiary'}
+                  label={getLockStatus(doc) ? 'Desbloquear' : 'Bloquear'}
+                  variant={getLockStatus(doc) ? 'danger-light' : 'tertiary'}
                   onClick={() => onToggleLock(doc)}
                 >
                   <Lock />
                 </IconButton>
               )}
               {showLockStatus && !onToggleLock && (
-                <Typography textColor={doc.bloqueado ? 'danger600' : 'neutral600'}>
-                  <span role="img" aria-label={doc.bloqueado ? 'Bloqueado' : 'Desbloqueado'} title={doc.bloqueado ? 'Bloqueado' : 'Desbloqueado'}>
+                <Typography textColor={getLockStatus(doc) ? 'danger600' : 'neutral600'}>
+                  <span role="img" aria-label={getLockStatus(doc) ? 'Bloqueado' : 'Desbloqueado'} title={getLockStatus(doc) ? 'Bloqueado' : 'Desbloqueado'}>
                     <Lock />
                   </span>
                 </Typography>

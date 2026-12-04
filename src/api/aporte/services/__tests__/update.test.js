@@ -194,7 +194,6 @@ function strapiParaUpdate({ before, after, grupos = {}, updates = [], audit = []
 test('update cambia description, grupo y fecha del movimiento y audita', async (t) => {
   const before = {
     documentId: 'aporte-doc',
-    bloqueado: false,
     description: 'a',
     grupo: { documentId: 'g1' },
     movimiento: { id: 19, documentId: 'mov-doc', date: '2026-01-01T03:00:00.000Z' },
@@ -318,8 +317,8 @@ test('update rechaza fecha inválida o movimiento ausente sin guardar cambios', 
   }
 });
 
-test('update rechaza modificar un aporte bloqueado sin actualizar ni auditar', async (t) => {
-  const before = { documentId: 'aporte-doc', bloqueado: true, movimiento: { id: 19 } };
+test('update rechaza modificar un aporte cuyo movimiento está bloqueado sin actualizar ni auditar', async (t) => {
+  const before = { documentId: 'aporte-doc', movimiento: { id: 19, bloqueado: true } };
   const updates = [];
   const audit = [];
   const previousError = console.error;
@@ -339,22 +338,24 @@ test('update rechaza modificar un aporte bloqueado sin actualizar ni auditar', a
   assert.equal(audit.length, 0);
 });
 
-test('update permite desbloquear un aporte bloqueado', async (t) => {
-  const before = { documentId: 'aporte-doc', bloqueado: true, movimiento: { id: 19 } };
-  const after = { ...before, bloqueado: false };
+test('update no permite cambiar el bloqueo mediante aporte', async (t) => {
+  const before = { documentId: 'aporte-doc', movimiento: { id: 19, bloqueado: false } };
+  const updates = [];
   const audit = [];
-  setGlobalStrapi(t, strapiParaUpdate({ before, after, audit }));
+  const previousError = console.error;
+  console.error = () => {};
+  t.after(() => { console.error = previousError; });
+  setGlobalStrapi(t, strapiParaUpdate({ before, after: before, updates, audit }));
 
-  await aporteServiceFactory({ strapi: global.strapi }).update({
-    documentId: 'aporte-doc',
-    data: { bloqueado: false },
-    user: { id: 5 },
-  });
-  assert.deepEqual(audit, [[before, after, 19, 5]]);
+  await assert.rejects(aporteServiceFactory({ strapi: global.strapi }).update({
+    documentId: 'aporte-doc', data: { bloqueado: true }, user: { id: 5 },
+  }), /Solo se puede modificar/);
+  assert.deepEqual(updates, []);
+  assert.deepEqual(audit, []);
 });
 
 test('update rechaza campos no editables y grupos inexistentes', async (t) => {
-  const before = { documentId: 'aporte-doc', bloqueado: false, movimiento: { id: 19 } };
+  const before = { documentId: 'aporte-doc', movimiento: { id: 19, bloqueado: false } };
   const previousError = console.error;
   console.error = () => {};
   t.after(() => { console.error = previousError; });

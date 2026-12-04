@@ -72,6 +72,18 @@ export default {
       if (uid === MOVIMIENTO && action === 'delete' && !bajaInternaActiva()) {
         throw new ValidationError('Los movimientos no pueden eliminarse');
       }
+      if (uid === MOVIMIENTO && action === 'create' &&
+          Object.prototype.hasOwnProperty.call(params.data ?? {}, 'bloqueado') && params.data.bloqueado !== false) {
+        throw new ValidationError('El bloqueo de movimientos se realiza mediante balances');
+      }
+      if (uid === MOVIMIENTO && action === 'update') {
+        const existente = await strapi.db.query(MOVIMIENTO).findOne({ where: { documentId: params.documentId } });
+        if (existente?.bloqueado) throw new ValidationError('El movimiento está bloqueado y no puede modificarse');
+        if (Object.prototype.hasOwnProperty.call(params.data ?? {}, 'bloqueado') && params.data.bloqueado !== false) {
+          throw new ValidationError('El bloqueo de movimientos se realiza mediante balances');
+        }
+        return next();
+      }
       if (uid !== PROVEEDOR && !CON_MOVIMIENTO.includes(uid)) return next();
       if (action !== 'update' && action !== 'delete') return next();
 
@@ -82,12 +94,12 @@ export default {
       if (!existente) return next();
 
       if (action === 'update') {
-        // Ahora los detalles de movimiento pueden cambiar bloqueado y otros campos como cuenta
-        // La cuenta se cambia a través del endpoint estándar de update() que captura audit logs
-        // Allow editing of editable fields: bloqueado, description, nro_comprobante, aportante, etc.
+        if (uid === APORTE && existente.movimiento?.bloqueado) {
+          throw new ValidationError('El registro está bloqueado y no puede modificarse');
+        }
         const editableFields =
           uid === APORTE
-            ? ['bloqueado', 'description', 'grupo']
+            ? ['description', 'grupo']
             : uid !== PROVEEDOR
               ? ['bloqueado', 'description', 'nro_comprobante', 'aportante', 'monto']
               : null;
@@ -95,7 +107,9 @@ export default {
         return next();
       }
 
-      if (existente.bloqueado) throw new ValidationError('El registro está bloqueado y no puede eliminarse');
+      if (uid === APORTE ? existente.movimiento?.bloqueado : existente.bloqueado) {
+        throw new ValidationError('El registro está bloqueado y no puede eliminarse');
+      }
 
       if (uid === PROVEEDOR) {
         const pagos = await strapi.db.query(PAGO).count({ where: { proveedor: { id: existente.id } } });

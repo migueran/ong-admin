@@ -92,7 +92,7 @@ const AportesPage = () => {
   };
 
   const save = async () => {
-    if (editing && editing !== 'nuevo' && editing.bloqueado) return;
+    if (editing && editing !== 'nuevo' && editing.movimiento?.bloqueado) return;
     if (editing === 'nuevo' && !cuenta) return setError('Elegí una cuenta');
     if (editing && editing !== 'nuevo') {
       if (!extra.grupo) return setError('grupo es obligatorio');
@@ -135,7 +135,7 @@ const AportesPage = () => {
   };
 
   const esNuevo = editing === 'nuevo';
-  const bloqueado = !!editing && editing !== 'nuevo' && !!editing.bloqueado;
+  const bloqueado = !!editing && editing !== 'nuevo' && !!editing.movimiento?.bloqueado;
   const datos = (doc: Doc | null | undefined): [string, React.ReactNode][] => [
     ['Fecha', fecha(doc?.movimiento?.date)],
     ...campos.map((c): [string, React.ReactNode] => [c.label, valor(doc, c)]),
@@ -144,7 +144,7 @@ const AportesPage = () => {
     ['Monto', money(doc?.movimiento?.amount)],
     ['Saldo', money(doc?.movimiento?.saldo)],
     ['Usuario', usuario(doc?.movimiento?.user)],
-    ['Bloqueado', doc?.bloqueado ? 'Sí' : 'No'],
+    ['Bloqueado', doc?.movimiento?.bloqueado ? 'Sí' : 'No'],
   ];
 
   return (
@@ -183,13 +183,14 @@ const AportesPage = () => {
                   doc.movimiento?.cuenta?.name ?? '-',
                   money(doc.movimiento?.amount),
                   usuario(doc.movimiento?.user),
-                  doc.bloqueado ? 'Sí' : 'No',
+                  doc.movimiento?.bloqueado ? 'Sí' : 'No',
                 ],
               }))}
               onView={setViewing}
               onEdit={openForm}
               showLockStatus
               editBlocked
+              getLockStatus={(doc) => !!doc.movimiento?.bloqueado}
             />
             <Pager page={pageInfo} onChange={setPage} />
           </>

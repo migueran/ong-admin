@@ -1,0 +1,64 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const app = require('../../dist/src/index.js').default;
+
+function middlewareFor(existing) {
+  let middleware;
+  const strapi = {
+    server: { routes: () => {} },
+    documents: { use: (fn) => { middleware = fn; } },
+    db: {
+      query: () => ({ findOne: async () => existing }),
+      transaction: async (fn) => fn(),
+    },
+  };
+  app.register({ strapi });
+  return middleware;
+}
+
+test('el middleware impide modificar o desbloquear un movimiento bloqueado', async () => {
+  const middleware = middlewareFor({ bloqueado: true });
+  for (const data of [{ date: '2026-01-01' }, { bloqueado: false }]) {
+    await assert.rejects(middleware({
+      uid: 'api::movimiento.movimiento', action: 'update',
+      params: { documentId: 'mov', data },
+    }, () => { throw new Error('No debe actualizar'); }), /bloque/);
+  }
+});
+
+test('el bloqueo no se modifica manualmente, pero se permiten cambios en movimientos no bloqueados', async () => {
+  const middleware = middlewareFor({ bloqueado: false });
+  for (const action of ['create', 'update']) {
+    await assert.rejects(middleware({
+      uid: 'api::movimiento.movimiento', action,
+      params: { documentId: 'mov', data: { bloqueado: true } },
+    }, () => { throw new Error('No debe guardar'); }), /balances/);
+  }
+  assert.equal(await middleware({
+    uid: 'api::movimiento.movimiento', action: 'update',
+    params: { documentId: 'mov', data: { date: '2026-01-01', bloqueado: false } },
+  }, () => 'ok'), 'ok');
+  assert.equal(await middleware({
+    uid: 'api::movimiento.movimiento', action: 'create',
+    params: { data: { bloqueado: false } },
+  }, () => 'ok'), 'ok');
+});
+
+test('el middleware de aporte consulta el bloqueo del movimiento para editar y eliminar', async () => {
+  const middleware = middlewareFor({ movimiento: { bloqueado: true } });
+  for (const action of ['update', 'delete']) {
+    await assert.rejects(middleware({
+      uid: 'api::aporte.aporte', action,
+      params: { documentId: 'aporte', data: { description: 'nuevo' } },
+    }, () => { throw new Error('No debe guardar'); }), /bloqueado/);
+  }
+  const editable = middlewareFor({ movimiento: { bloqueado: false } });
+  assert.equal(await editable({
+    uid: 'api::aporte.aporte', action: 'update',
+    params: { documentId: 'aporte', data: { description: 'nuevo' } },
+  }, () => 'ok'), 'ok');
+  await assert.rejects(editable({
+    uid: 'api::aporte.aporte', action: 'update',
+    params: { documentId: 'aporte', data: { bloqueado: true } },
+  }, () => 'ok'), /Solo se puede modificar/);
+});

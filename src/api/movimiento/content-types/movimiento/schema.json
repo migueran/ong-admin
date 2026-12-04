@@ -15,6 +15,7 @@
     "amount": { "type": "decimal", "required": true, "min": 0 },
     "currency": { "type": "enumeration", "enum": ["ARS", "USS"], "required": true },
     "saldo": { "type": "decimal" },
+    "bloqueado": { "type": "boolean", "default": false },
     "cuenta": {
       "type": "relation",
       "relation": "manyToOne",

@@ -38,7 +38,7 @@ const designSystem = {
   Th: passthrough,
   Flex: passthrough,
 };
-const icons = { Eye: icon, Pencil: icon, Trash: icon, Lock: icon, Plus: icon };
+const icons = { Eye: icon, Pencil: icon, Trash: icon, Lock: icon, Plus: icon, ChevronDown: icon, ChevronUp: icon, Download: icon };
 const { DataTable } = loadComponent(path.join(__dirname, 'DataTable.tsx'), {
   '@strapi/design-system': designSystem,
   '@strapi/icons': icons,
@@ -48,12 +48,13 @@ test('el estado de bloqueo es un icono informativo no interactivo para cada apor
   const markup = renderToStaticMarkup(React.createElement(DataTable, {
     headers: [],
     rows: [
-      { doc: { documentId: 'a', bloqueado: true }, cells: [] },
-      { doc: { documentId: 'b', bloqueado: false }, cells: [] },
+      { doc: { documentId: 'a', movimiento: { bloqueado: true } }, cells: [] },
+      { doc: { documentId: 'b', movimiento: { bloqueado: false } }, cells: [] },
     ],
     onEdit: () => {},
     showLockStatus: true,
     editBlocked: true,
+    getLockStatus: (doc) => !!doc.movimiento?.bloqueado,
   }));
   assert.match(markup, /<span role="img" aria-label="Bloqueado" title="Bloqueado">/);
   assert.match(markup, /<span role="img" aria-label="Desbloqueado" title="Desbloqueado">/);
@@ -70,6 +71,54 @@ test('otras tablas conservan el botón de bloqueo y deshabilitan la edición de 
   }));
   assert.match(markup, /<button aria-label="Editar" disabled=""/);
   assert.match(markup, /<button aria-label="Desbloquear"/);
+});
+
+test('el modal de aporte usa el bloqueo del movimiento para deshabilitar todos los campos', () => {
+  for (const blocked of [true, false]) {
+    let index = 0;
+    const doc = { documentId: 'aporte', movimiento: { bloqueado: blocked }, grupo: { documentId: 'g' } };
+    const fakeReact = {
+      ...React,
+      useEffect: () => {},
+      useState: (initial) => [index++ === 3 ? doc : initial, () => {}],
+    };
+    const inputs = [];
+    let modal;
+    let alert = false;
+    const components = new Proxy({}, {
+      get: (_, name) => {
+        if (name === 'FormModal') return (props) => { modal = props; return React.createElement('div', null, props.children); };
+        if (['DateInput', 'Select', 'TextMultiline'].includes(name)) {
+          return (props) => { if (!['Desde', 'Hasta', 'Cuenta'].includes(props.label)) inputs.push(props); return null; };
+        }
+        return passthrough;
+      },
+    });
+    const page = loadComponent(path.join(__dirname, '../pages/AportesPage.tsx'), {
+      '@strapi/design-system': {
+        ...designSystem,
+        Alert: ({ children }) => { alert = String(children).includes('bloqueado'); return null; },
+        Button: passthrough,
+      },
+      '@strapi/icons': icons,
+      '@strapi/strapi/admin': {
+        Layouts: { Header: passthrough, Content: passthrough },
+        Page: { Main: passthrough, Loading: passthrough },
+        useNotification: () => ({ toggleNotification: () => {} }),
+      },
+      '../api': { TODAS: '__todas__', UIDS: {}, useApi: () => ({}), useMovimientosApi: () => ({}) },
+      '../components': components,
+      '../components/useListadoMovimientos': {
+        useListadoMovimientos: () => ({ rows: [], pageInfo: {}, loading: false, load: () => {} }),
+      },
+    }, fakeReact).default;
+    renderToStaticMarkup(page());
+    assert.equal(modal.disabled, blocked);
+    assert.equal(alert, blocked);
+    assert.equal(inputs.length, 3);
+    assert.ok(inputs.every((input) => input.disabled === blocked));
+    assert.ok(inputs.find((input) => input.label === 'Grupo').options.every((option) => option.value !== '__nuevo__'));
+  }
 });
 
 test('la página de aportes muestra el indicador sin conectar una acción de bloqueo', () => {
@@ -103,6 +152,48 @@ test('la página de aportes muestra el indicador sin conectar una acción de blo
   assert.equal(tableProps.showLockStatus, true);
   assert.equal(tableProps.editBlocked, true);
   assert.equal(tableProps.onToggleLock, undefined);
+  assert.equal(tableProps.getLockStatus({ movimiento: { bloqueado: true } }), true);
+  assert.equal(tableProps.getLockStatus({ movimiento: { bloqueado: false }, bloqueado: true }), false);
+});
+
+test('el reporte muestra el bloqueo y la fecha del movimiento en el detalle del aporte', () => {
+  const movement = {
+    documentId: 'mov', origen: 'Aporte', date: '2026-02-01T12:00:00.000Z',
+    bloqueado: true, detalle: { bloqueado: false, description: 'Mensual', grupo: { name: 'Grupo' } },
+  };
+  let index = 0;
+  const state = { 0: [movement], 3: false, 8: new Set(['mov']), 9: movement };
+  const fakeReact = {
+    ...React,
+    useEffect: () => {},
+    useCallback: (fn) => fn,
+    useState: (initial) => {
+      const current = index++;
+      return [current in state ? state[current] : initial, () => {}];
+    },
+  };
+  let fields;
+  const components = new Proxy({}, {
+    get: (_, name) => name === 'ViewModal'
+      ? (props) => { fields = props.fields; return null; }
+      : passthrough,
+  });
+  const page = loadComponent(path.join(__dirname, '../pages/MovimientosReportePage.tsx'), {
+    '@strapi/design-system': { ...designSystem, Button: passthrough },
+    '@strapi/icons': icons,
+    '@strapi/strapi/admin': {
+      Layouts: { Header: passthrough, Content: passthrough },
+      Page: { Main: passthrough, Loading: passthrough },
+      useNotification: () => ({ toggleNotification: () => {} }),
+    },
+    '../api': { UIDS: {}, useApi: () => ({}), useReporteMovimientosApi: () => ({}) },
+    '../components': components,
+  }, fakeReact).default;
+  const markup = renderToStaticMarkup(page());
+  assert.equal((markup.match(/>Sí</g) || []).length, 2);
+  assert.equal(fields.find(([label]) => label === 'Movimiento bloqueado')[1], 'Sí');
+  assert.equal(fields.find(([label]) => label === 'Bloqueado')[1], 'Sí');
+  assert.equal(fields.find(([label]) => label === 'Fecha del documento')[1], new Date(movement.date).toLocaleDateString('es-AR'));
 });
 
 test('la tabla, detalle y edición usan la fecha del movimiento asociado', async () => {
