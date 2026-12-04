@@ -126,6 +126,63 @@ test('recibos, pagos y espontáneos muestran el bloqueo del movimiento y protege
   }
 });
 
+test('tablas, formularios y detalles muestran la fecha correspondiente', () => {
+  for (const file of ['RecibosPage', 'PagosPage', 'EspontaneosPage', 'CorreccionesPage']) {
+    const doc = {
+      documentId: 'doc', date: '2024-01-01T12:00:00.000Z',
+      movimiento: { date: '2026-02-01T12:00:00.000Z', cuenta: { documentId: 'cuenta' } },
+    };
+    const isCorrection = file === 'CorreccionesPage';
+    const viewingIndex = file === 'PagosPage' ? 7 : 6;
+    let index = 0;
+    let table;
+    let view;
+    let dateInput;
+    const fakeReact = {
+      ...React,
+      useEffect: () => {},
+      useState: (initial) => {
+        const current = index++;
+        return [current === viewingIndex || (!isCorrection && current === 3) ? doc : initial, () => {}];
+      },
+    };
+    const components = new Proxy({}, {
+      get: (_, name) => {
+        if (name === 'DataTable') return (props) => { table = props; return null; };
+        if (name === 'ViewModal') return (props) => { view = props; return null; };
+        if (name === 'FormModal') return (props) => React.createElement('div', null, props.children);
+        if (name === 'Text') return (props) => { if (props.label === 'Fecha') dateInput = props; return null; };
+        return passthrough;
+      },
+    });
+    const page = loadComponent(path.join(__dirname, `../pages/${file}.tsx`), {
+      '@strapi/design-system': { ...designSystem, Alert: passthrough, Button: passthrough },
+      '@strapi/icons': icons,
+      '@strapi/strapi/admin': {
+        Layouts: { Header: passthrough, Content: passthrough },
+        Page: { Main: passthrough, Loading: passthrough },
+        useNotification: () => ({ toggleNotification: () => {} }),
+      },
+      '../api': {
+        UIDS: {}, useApi: () => ({}), useMovimientosApi: () => ({}),
+        usePagosApi: () => ({}), useCorreccionesApi: () => ({}), useMovimientosCorregibles: () => () => {},
+      },
+      '../components': components,
+      '../components/useListadoMovimientos': {
+        useListadoMovimientos: () => ({ rows: [doc], pageInfo: {}, loading: false, load: () => {} }),
+      },
+    }, fakeReact).default;
+    renderToStaticMarkup(page());
+    const expected = new Date(isCorrection ? doc.date : doc.movimiento.date).toLocaleDateString('es-AR');
+    assert.equal(table.rows[0].cells[0], expected, file);
+    assert.equal(view.fields.find(([label]) => label === 'Fecha')[1], expected, file);
+    if (file === 'RecibosPage' || file === 'EspontaneosPage') {
+      assert.equal(dateInput.value, expected, file);
+      assert.match(view.title, new RegExp(expected), file);
+    }
+  }
+});
+
 test('el modal de aporte usa el bloqueo del movimiento para deshabilitar todos los campos', () => {
   for (const blocked of [true, false]) {
     let index = 0;
@@ -213,7 +270,7 @@ for (const origen of ['Aporte', 'Recibo', 'Pago', 'Espontáneo', 'Corrección'])
 test(`el reporte muestra el bloqueo del movimiento para ${origen}`, () => {
   const movement = {
     documentId: 'mov', origen, date: '2026-02-01T12:00:00.000Z',
-    bloqueado: true, detalle: { date: '2026-02-01T12:00:00.000Z', bloqueado: false, description: 'Mensual', grupo: { name: 'Grupo' } },
+    bloqueado: true, detalle: { date: '2024-01-01T12:00:00.000Z', bloqueado: false, description: 'Mensual', grupo: { name: 'Grupo' } },
   };
   let index = 0;
   const state = { 0: [movement], 3: false, 8: new Set(['mov']), 9: movement };
@@ -247,7 +304,8 @@ test(`el reporte muestra el bloqueo del movimiento para ${origen}`, () => {
   assert.equal((markup.match(/>Sí</g) || []).length, 2);
   assert.equal(fields.find(([label]) => label === 'Movimiento bloqueado')[1], 'Sí');
   assert.equal(fields.find(([label]) => label === 'Bloqueado')[1], 'Sí');
-  assert.equal(fields.find(([label]) => label === 'Fecha del documento')[1], new Date(movement.date).toLocaleDateString('es-AR'));
+  assert.equal(fields.find(([label]) => label === 'Fecha del documento')[1],
+    new Date(origen === 'Corrección' ? movement.detalle.date : movement.date).toLocaleDateString('es-AR'));
 });
 }
 

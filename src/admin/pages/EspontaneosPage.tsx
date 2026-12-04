@@ -121,7 +121,7 @@ const EspontaneosPage = () => {
   const esNuevo = editing === 'nuevo';
   const bloqueado = !!editing && editing !== 'nuevo' && !!editing.movimiento?.bloqueado;
   const datos = (doc: Doc | null | undefined): [string, React.ReactNode][] => [
-    ['Fecha', fecha(doc?.date)],
+    ['Fecha', fecha(doc?.movimiento?.date)],
     ...campos.map((c): [string, React.ReactNode] => [c.label, valor(doc, c)]),
     ['Descripción', doc?.description],
     ['Cuenta', doc?.movimiento?.cuenta?.name],
@@ -162,7 +162,7 @@ const EspontaneosPage = () => {
               rows={rows.map((doc) => ({
                 doc,
                 cells: [
-                  fecha(doc.date),
+                  fecha(doc.movimiento?.date),
                   ...campos.filter((c) => c.kind !== 'multiline').map((c) => valor(doc, c) ?? '-'),
                   doc.movimiento?.cuenta?.name ?? '-',
                   money(doc.movimiento?.amount),
@@ -247,7 +247,7 @@ const EspontaneosPage = () => {
 
       <ViewModal
         open={viewing !== null}
-        title={`${singular} ${viewing ? fecha(viewing.date) : ''}`}
+        title={`${singular} ${viewing ? fecha(viewing.movimiento?.date) : ''}`}
         onClose={() => setViewing(null)}
         fields={datos(viewing)}
       />

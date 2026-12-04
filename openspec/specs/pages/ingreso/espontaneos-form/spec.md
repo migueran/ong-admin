@@ -7,6 +7,7 @@ Provides a form for recording and managing spontaneous donations (espontáneos),
 
 ### Requirement: Display donation list with filtering
 The system SHALL display a paginated list of all spontaneous donations with filtering by account and date range. The table SHALL show fecha (date), aportante (donor), cuenta (account), monto (amount), usuario (user), and bloqueado (blocked status).
+The date displayed, filtered and sorted SHALL be the associated movimiento's date; a donation does not store a separate date.
 
 #### Scenario: User views donation list
 - **WHEN** user navigates to the Espontáneos page

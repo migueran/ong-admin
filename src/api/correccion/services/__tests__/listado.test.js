@@ -26,6 +26,7 @@ test('listado pasa filtros, página y populate de movimiento corregido al helper
     movimiento: { cuenta: { documentId: 'cuenta-doc' } },
     date: { $gte: desde, $lt: hasta },
   });
+  assert.deepEqual(received.orderBy, { date: 'desc' });
   assert.equal(received.page, 2);
   assert.deepEqual(received.populate.movimientoCorregido, { populate: { cuenta: true } });
 });

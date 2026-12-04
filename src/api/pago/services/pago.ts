@@ -58,7 +58,6 @@ export default factories.createCoreService(PAGO, () => ({
       return strapi.documents(PAGO).create({
         data: {
           nroComprobante,
-          date: body.date,
           description: texto(body.description),
           proveedor: proveedor.documentId,
           movimiento: movimiento.documentId,

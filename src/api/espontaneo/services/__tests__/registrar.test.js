@@ -55,7 +55,6 @@
   });
   assert.deepEqual(calls.detail, {
     data: {
-      date: '2026-11-25T03:00:00.000Z',
       description: 'Donativo mensual',
       aportante: 'Juan Pérez',
       movimiento: 'movimiento-doc',
@@ -63,6 +62,39 @@
     populate: ['movimiento'],
   });
 }); */
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const espontaneoServiceFactory = require('../../../../../dist/src/api/espontaneo/services/espontaneo.js').default;
+const { setGlobalStrapi, ESPONTANEO_UID, MOVIMIENTO_UID } = require('./harness.js');
+
+test('registrar guarda la fecha solo en el movimiento asociado', async (t) => {
+  let movement;
+  let detail;
+  const strapi = {
+    contentType: () => ({}),
+    db: {
+      query: () => ({ findOne: async () => ({ id: 4 }) }),
+      transaction: async (callback) => callback(),
+    },
+    service: (uid) => {
+      assert.equal(uid, MOVIMIENTO_UID);
+      return { create: async (params) => { movement = params; return { documentId: 'mov-doc' }; } };
+    },
+    documents: (uid) => {
+      assert.equal(uid, ESPONTANEO_UID);
+      return { create: async (params) => { detail = params; return { documentId: 'esp-doc' }; } };
+    },
+  };
+  setGlobalStrapi(t, strapi);
+  const date = '2026-11-25T03:00:00.000Z';
+  await espontaneoServiceFactory({ strapi }).registrar({
+    date, amount: 25, cuenta: 'cuenta-doc', aportante: 'Juan',
+  }, { id: 15 });
+  assert.equal(movement.data.date, date);
+  assert.equal(detail.data.movimiento, 'mov-doc');
+  assert.equal(Object.hasOwn(detail.data, 'date'), false);
+});
 
 /* test('registrar rechaza entradas inválidas antes de crear movimientos o detalles', async (t) => {
   const validBody = {

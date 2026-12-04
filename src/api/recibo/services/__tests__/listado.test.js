@@ -30,10 +30,9 @@ test('listado aplica filtros y consulta recibos con las relaciones necesarias', 
     page: 2,
     pageSize: 10,
     where: {
-      movimiento: { cuenta: { documentId: 'cuenta-doc' } },
-      date: { $gte: desde, $lt: hasta },
+      movimiento: { cuenta: { documentId: 'cuenta-doc' }, date: { $gte: desde, $lt: hasta } },
     },
-    orderBy: { date: 'desc' },
+    orderBy: { movimiento: { date: 'desc' } },
     populate: {
       movimiento: {
         populate: { cuenta: true, user: { select: ['id', 'firstname', 'lastname', 'email'] } },

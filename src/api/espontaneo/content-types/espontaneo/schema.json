@@ -10,7 +10,6 @@
     "draftAndPublish": false
   },
   "attributes": {
-    "date": { "type": "datetime", "required": true },
     "description": { "type": "text" },
     "aportante": { "type": "text" },
     "movimiento": {

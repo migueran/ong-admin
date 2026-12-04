@@ -137,7 +137,7 @@ export function registrarDetalle<T>(
 }
 
 export function listadoDetalle(uid: string, page: number, populate: object, filtros: FiltrosListado = {}, pageSize = 10) {
-  const fechaMovimiento = uid === 'api::aporte.aporte';
+  const fechaMovimiento = uid !== 'api::correccion.correccion';
   const fecha = filtros.desde || filtros.hasta
     ? { ...(filtros.desde ? { $gte: filtros.desde } : {}), ...(filtros.hasta ? { $lt: filtros.hasta } : {}) }
     : undefined;

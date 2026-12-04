@@ -36,7 +36,6 @@ export default factories.createCoreService(UID, () => ({
     return registrarDetalle(user, { ...body, type: 'HABER' }, (movimiento) =>
       strapi.documents(UID).create({
         data: {
-          date: body.date,
           description: texto(body.description),
           nroComprobante,
           movimiento: movimiento.documentId,

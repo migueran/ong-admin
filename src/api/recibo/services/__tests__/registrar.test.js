@@ -66,7 +66,6 @@ test('registrar crea un movimiento HABER y el recibo en una transacción', async
   });
   assert.deepEqual(calls.recibo, {
     data: {
-      date: '2026-11-27T12:00:00.000Z',
       description: 'Donación recibida',
       nroComprobante: 'R-123',
       movimiento: 'mov-doc',

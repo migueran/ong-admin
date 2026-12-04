@@ -17,7 +17,7 @@ const datosDetalle = (m: Doc): [string, React.ReactNode][] => {
   const d = m.detalle;
   if (!d) return [];
   const comunes: [string, React.ReactNode][] = [
-    ['Fecha del documento', fecha(m.origen === 'Aporte' ? m.date : d.date)],
+    ['Fecha del documento', fecha(m.origen === 'Corrección' ? d.date : m.date)],
     ['Descripción', d.description],
     ['Bloqueado', m.bloqueado ? 'Sí' : 'No'],
   ];

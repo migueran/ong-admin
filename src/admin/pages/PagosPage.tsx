@@ -167,7 +167,7 @@ const PagosPage = () => {
               rows={rows.map((doc) => ({
                 doc,
                 cells: [
-                  fecha(doc.date),
+                  fecha(doc.movimiento?.date),
                   doc.nroComprobante,
                   doc.proveedor?.name ?? '-',
                   doc.movimiento?.cuenta?.name ?? '-',
@@ -249,7 +249,7 @@ const PagosPage = () => {
         title={`Pago ${viewing?.nroComprobante ?? ''}`}
         onClose={() => setViewing(null)}
         fields={[
-          ['Fecha', fecha(viewing?.date)],
+          ['Fecha', fecha(viewing?.movimiento?.date)],
           ['Comprobante', viewing?.nroComprobante],
           ['Proveedor', viewing?.proveedor?.name],
           ['Cuenta', viewing?.movimiento?.cuenta?.name],

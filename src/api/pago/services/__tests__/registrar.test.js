@@ -73,7 +73,6 @@ test('registrar crea el movimiento y el pago con proveedor existente dentro de u
   assert.deepEqual(calls.pago, {
     data: {
       nroComprobante: 'FC-123',
-      date: '2026-11-27T12:00:00.000Z',
       description: 'Pago de servicios',
       proveedor: proveedor.documentId,
       movimiento: 'mov-doc',
@@ -140,7 +139,6 @@ test('registrar crea y normaliza un proveedor nuevo', async (t) => {
   });
   assert.deepEqual(pagoData.data, {
     nroComprobante: 'FC-456',
-    date: '2026-11-27T12:00:00.000Z',
     description: undefined,
     proveedor: 'proveedor-nuevo',
     movimiento: 'mov-doc',
