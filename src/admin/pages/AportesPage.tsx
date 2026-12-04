@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Button, Flex } from '@strapi/design-system';
+import { Alert, Button, Flex } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { TODAS, UIDS, errMsg, useApi, useMovimientosApi } from '../api';
@@ -16,16 +16,19 @@ type Campo = {
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
+const fechaInput = (v?: string) => {
+  if (!v) return '';
+  const local = new Date(v);
+  if (Number.isNaN(local.getTime())) return '';
+  return `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, '0')}-${String(local.getDate()).padStart(2, '0')}`;
+};
 const money = (v: unknown) => `$ ${Number(v ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 const usuario = (u?: Doc) =>
   u ? [u.firstname, u.lastname].filter(Boolean).join(' ') || u.email || '-' : '-';
 const valor = (doc: Doc | null | undefined, c: Campo) =>
   c.kind === 'grupo' ? doc?.grupo?.name : doc?.[c.key];
 
-// Página de aportes: forma consolidada sin componente wrapper
-// Mantiene todas las funcionalidades de alta, vista y cambio de cuenta
 const AportesPage = () => {
-  const uid = UIDS.aporte;
   const recurso = 'aportes';
   const titulo = 'Aportes';
   const singular = 'Aporte';
@@ -81,10 +84,20 @@ const AportesPage = () => {
     setDescription('');
     setExtra({});
     setCuenta(doc === 'nuevo' ? '' : doc.movimiento?.cuenta?.documentId ?? '');
+    if (doc !== 'nuevo') {
+      setDate(fechaInput(doc.movimiento?.date));
+      setDescription(doc.description ?? '');
+      setExtra({ grupo: doc.grupo?.documentId ?? '' });
+    }
   };
 
   const save = async () => {
-    if (!cuenta) return setError('Elegí una cuenta');
+    if (editing && editing !== 'nuevo' && editing.bloqueado) return;
+    if (editing === 'nuevo' && !cuenta) return setError('Elegí una cuenta');
+    if (editing && editing !== 'nuevo') {
+      if (!extra.grupo) return setError('grupo es obligatorio');
+      if (!date) return setError('La fecha es obligatoria');
+    }
     setSaving(true);
     setError(null);
     try {
@@ -102,9 +115,13 @@ const AportesPage = () => {
         };
         for (const c of campos) body[c.key] = extra[c.key]?.trim() || null;
         await movApi.registrar(body);
-      } else if (editing && cuenta !== editing.movimiento?.cuenta?.documentId) {
-        await api.update(uid, editing.documentId, { 
-          movimiento: { ...editing.movimiento, cuenta } 
+      } else if (editing) {
+        await movApi.actualizar(editing.documentId, {
+          description: description.trim() || null,
+          grupo: extra.grupo,
+          ...(date !== fechaInput(editing.movimiento?.date)
+            ? { date: new Date(`${date}T00:00:00`).toISOString() }
+            : {}),
         });
       }
       toggleNotification({ type: 'success', message: `${singular} guardado` });
@@ -117,18 +134,10 @@ const AportesPage = () => {
     }
   };
 
-  const toggleLock = async (doc: Doc) => {
-    try {
-      await api.update(uid, doc.documentId, { bloqueado: !doc.bloqueado });
-      await load();
-    } catch (e) {
-      toggleNotification({ type: 'danger', message: errMsg(e) });
-    }
-  };
-
   const esNuevo = editing === 'nuevo';
+  const bloqueado = !!editing && editing !== 'nuevo' && !!editing.bloqueado;
   const datos = (doc: Doc | null | undefined): [string, React.ReactNode][] => [
-    ['Fecha', fecha(doc?.date)],
+    ['Fecha', fecha(doc?.movimiento?.date)],
     ...campos.map((c): [string, React.ReactNode] => [c.label, valor(doc, c)]),
     ['Descripción', doc?.description],
     ['Cuenta', doc?.movimiento?.cuenta?.name],
@@ -169,7 +178,7 @@ const AportesPage = () => {
               rows={rows.map((doc) => ({
                 doc,
                 cells: [
-                  fecha(doc.date),
+                  fecha(doc.movimiento?.date),
                   ...campos.filter((c) => c.kind !== 'multiline').map((c) => valor(doc, c) ?? '-'),
                   doc.movimiento?.cuenta?.name ?? '-',
                   money(doc.movimiento?.amount),
@@ -179,7 +188,8 @@ const AportesPage = () => {
               }))}
               onView={setViewing}
               onEdit={openForm}
-              onToggleLock={toggleLock}
+              showLockStatus
+              editBlocked
             />
             <Pager page={pageInfo} onChange={setPage} />
           </>
@@ -188,11 +198,12 @@ const AportesPage = () => {
 
       <FormModal
         open={editing !== null}
-        title={esNuevo ? `Nuevo ${singular.toLowerCase()}` : `Editar ${singular.toLowerCase()} (solo cuenta)`}
+        title={esNuevo ? `Nuevo ${singular.toLowerCase()}` : `Editar ${singular.toLowerCase()}`}
         saving={saving}
         error={error}
         onClose={() => setEditing(null)}
         onSubmit={save}
+        disabled={bloqueado}
       >
         {esNuevo ? (
           <>
@@ -230,18 +241,21 @@ const AportesPage = () => {
         ) : (
           editing && (
             <>
-              {datos(editing)
-                .filter(([k]) => k !== 'Cuenta')
-                .map(([k, v]) => (
-                  <Text key={k} label={k} disabled value={String(v ?? '-')} onChange={() => undefined} />
-                ))}
+              {bloqueado && (
+                <Alert variant="warning" closeLabel="Cerrar" onClose={() => undefined}>
+                  Este aporte está bloqueado y no puede modificarse. Debe crear una rectificación para modificarlo.
+                </Alert>
+              )}
+              <DateInput date={date} setDate={setDate} required disabled={bloqueado} />
               <Select
-                label="Cuenta"
+                label="Grupo"
                 required
-                value={cuenta}
-                onChange={setCuenta}
-                options={cuentas.map((c) => ({ value: c.documentId, label: c.name }))}
+                disabled={bloqueado}
+                value={extra.grupo ?? ''}
+                onChange={(v) => setExtra((x) => ({ ...x, grupo: v }))}
+                options={grupos.map((g) => ({ value: g.documentId, label: g.name }))}
               />
+              <TextMultiline label="Descripción" disabled={bloqueado} value={description} onChange={setDescription} />
             </>
           )
         )}
@@ -249,7 +263,7 @@ const AportesPage = () => {
 
       <ViewModal
         open={viewing !== null}
-        title={`${singular} ${viewing ? fecha(viewing.date) : ''}`}
+        title={`${singular} ${viewing ? fecha(viewing.movimiento?.date) : ''}`}
         onClose={() => setViewing(null)}
         fields={datos(viewing)}
       />

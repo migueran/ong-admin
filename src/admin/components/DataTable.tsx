@@ -20,6 +20,8 @@ export const DataTable = ({
   onDelete,
   onView,
   onToggleLock,
+  showLockStatus,
+  editBlocked,
 }: {
   headers: string[];
   rows: { doc: Doc; cells: React.ReactNode[] }[];
@@ -27,6 +29,8 @@ export const DataTable = ({
   onDelete?: (doc: Doc) => void;
   onView?: (doc: Doc) => void;
   onToggleLock?: (doc: Doc) => void;
+  showLockStatus?: boolean;
+  editBlocked?: boolean;
 }) => (
   <Table colCount={headers.length + 1} rowCount={rows.length}>
     <Thead>
@@ -57,7 +61,7 @@ export const DataTable = ({
                 </IconButton>
               )}
               {onEdit && (
-                <IconButton label="Editar" disabled={!!doc.bloqueado} onClick={() => onEdit(doc)}>
+                <IconButton label="Editar" disabled={!!doc.bloqueado && !editBlocked} onClick={() => onEdit(doc)}>
                   <Pencil />
                 </IconButton>
               )}
@@ -74,6 +78,13 @@ export const DataTable = ({
                 >
                   <Lock />
                 </IconButton>
+              )}
+              {showLockStatus && !onToggleLock && (
+                <Typography textColor={doc.bloqueado ? 'danger600' : 'neutral600'}>
+                  <span role="img" aria-label={doc.bloqueado ? 'Bloqueado' : 'Desbloqueado'} title={doc.bloqueado ? 'Bloqueado' : 'Desbloqueado'}>
+                    <Lock />
+                  </span>
+                </Typography>
               )}
             </Flex>
           </Td>

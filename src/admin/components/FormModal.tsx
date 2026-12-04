@@ -13,6 +13,7 @@ export const FormModal = ({
   error,
   onClose,
   onSubmit,
+  disabled,
   children,
 }: {
   open: boolean;
@@ -21,6 +22,7 @@ export const FormModal = ({
   error: string | null;
   onClose: () => void;
   onSubmit: () => void;
+  disabled?: boolean;
   children: React.ReactNode;
 }) => (
   <Modal.Root open={open} onOpenChange={(o: boolean) => !o && onClose()}>
@@ -42,7 +44,7 @@ export const FormModal = ({
         <Modal.Close>
           <Button variant="tertiary">Cancelar</Button>
         </Modal.Close>
-        <Button loading={saving} onClick={onSubmit}>
+        <Button loading={saving} disabled={disabled} onClick={onSubmit}>
           Guardar
         </Button>
       </Modal.Footer>

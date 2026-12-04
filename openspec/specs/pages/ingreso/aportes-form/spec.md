@@ -7,6 +7,7 @@ Provides a form for recording and managing group contributions (aportes), allowi
 
 ### Requirement: Display contribution list with filtering
 The system SHALL display a paginated list of all group contributions with filtering by account and date range. The table SHALL show fecha (date), grupo (group), cuenta (account), monto (amount), usuario (user), and bloqueado (blocked status).
+The date displayed, filtered and sorted SHALL be the associated movimiento's date.
 
 #### Scenario: User views contribution list
 - **WHEN** user navigates to the Aportes page
@@ -43,16 +44,21 @@ The system SHALL allow users to create a new contribution record by selecting a 
 - **WHEN** user creates a contribution without filling the description field
 - **THEN** system saves the contribution with description as null
 
-### Requirement: Edit contribution (account reassignment only)
-The system SHALL allow users to edit an existing contribution to change only its assigned account. All other fields SHALL be displayed as read-only. The account change SHALL update the movimiento.cuenta relationship.
+### Requirement: Edit contribution (descripción, grupo y fecha)
+The system SHALL allow users to edit an unblocked contribution's description, grupo and date via `PUT /aportes/[id]`, which SHALL create an audit log entry. The edit form SHALL NOT allow creating a new grupo. If the contribution is blocked, all fields SHALL be disabled and a notice SHALL explain that it is blocked.
+The date input reads and updates `movimiento.date`; an aporte does not store a separate date.
 
-#### Scenario: User reassigns contribution to different account
-- **WHEN** user clicks edit on an existing contribution and selects a different account
-- **THEN** system updates the account assignment and displays success notification
+#### Scenario: User edits an unblocked contribution
+- **WHEN** user opens edit on an unblocked contribution, changes description, grupo or date, and saves
+- **THEN** system sends `PUT /aportes/[id]`, shows a success notification and an audit log entry is created
 
-#### Scenario: User views read-only contribution fields
-- **WHEN** user opens edit modal for a contribution
-- **THEN** system displays fecha, grupo, descripción, monto, saldo, usuario, and bloqueado as disabled read-only fields
+#### Scenario: User opens edit on a blocked contribution
+- **WHEN** user opens edit on a blocked contribution
+- **THEN** system shows a notice that it is blocked, all fields are disabled and saving is disabled
+
+#### Scenario: Grupo selection in edit
+- **WHEN** user opens the grupo selector in edit
+- **THEN** only existing grupos are offered (no "create new grupo" option)
 
 ### Requirement: View contribution details
 The system SHALL allow users to view complete details of a contribution without editing capability. The view SHALL display all fields including date, group, description, account, amount, balance, user, and blocked status.
@@ -61,16 +67,12 @@ The system SHALL allow users to view complete details of a contribution without 
 - **WHEN** user clicks view icon on a contribution row
 - **THEN** system opens a modal showing all contribution details in read-only format
 
-### Requirement: Block and unblock contributions
-The system SHALL allow users to toggle the bloqueado (blocked) status of a contribution. This action SHALL update the contribution record and refresh the list.
+### Requirement: Display contribution lock status
+The contribution form SHALL display the lock status as a non-interactive icon. Blocking is handled automatically by balances; the form SHALL NOT offer manual locking or unlocking.
 
-#### Scenario: User blocks contribution
-- **WHEN** user clicks the toggle lock icon on a contribution row
-- **THEN** system sets bloqueado to true and refreshes the list
-
-#### Scenario: User unblocks contribution
-- **WHEN** user clicks the toggle lock icon on a blocked contribution
-- **THEN** system sets bloqueado to false and refreshes the list
+#### Scenario: User views contribution lock status
+- **WHEN** user views a contribution row
+- **THEN** the icon identifies the contribution as blocked or unblocked without allowing the status to be changed
 
 ### Requirement: Paginate contribution results
 The system SHALL provide pagination controls to navigate through contribution records when results exceed the page size. The user SHALL be able to move between pages while maintaining current filters.

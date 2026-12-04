@@ -2,10 +2,12 @@ import { factories } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
 import type { FiltrosListado } from '../../../utils/filtros-listado';
 import {
+  assertEditable,
   assertSinDetalle,
   assertTipo,
   getMovimiento,
   listadoDetalle,
+  MOVIMIENTO,
   refWhere,
   registrarDetalle,
   texto,
@@ -14,6 +16,7 @@ import {
 const { ValidationError } = errors;
 const UID = 'api::aporte.aporte';
 const POPULATE = ['movimiento', 'grupo'];
+const EDITABLES = ['bloqueado', 'description', 'grupo', 'date'];
 
 export default factories.createCoreService(UID, () => ({
   async create(params: any) {
@@ -36,7 +39,6 @@ export default factories.createCoreService(UID, () => ({
     return registrarDetalle(user, { ...body, type: 'HABER' }, (movimiento) =>
       strapi.documents(UID).create({
         data: {
-          date: body.date,
           description: texto(body.description),
           grupo: grupo.documentId,
           movimiento: movimiento.documentId,
@@ -52,63 +54,89 @@ export default factories.createCoreService(UID, () => ({
    * @returns Updated entity
    */
   async update(params: any = {}) {
+    let auditFailure: { error: unknown; movimientoId: number | null; userId: number | null; fields: string[] } | undefined;
     try {
       // Get user from params (passed by controller)
       const user = params.user || {};
       const documentId = params.documentId;
-      const updateData = params.data || {};
-      
+      const updateData = { ...(params.data || {}) };
+
       if (!documentId) {
         throw new Error('documentId is required');
       }
 
-      // 1. Fetch before state
-      const beforeData = await strapi.documents(UID).findOne({
-        documentId,
-        populate: POPULATE as any,
-      });
+      return await strapi.db.transaction(async () => {
+        const beforeData = await strapi.documents(UID).findOne({
+          documentId,
+          populate: POPULATE as any,
+        });
 
-      // 2. Perform update using strapi.documents API
-      const result = await strapi.documents(UID).update({
-        documentId,
-        data: updateData,
-        populate: POPULATE as any,
-      });
+        if (!beforeData) throw new ValidationError('El aporte no existe');
+        assertEditable({ bloqueado: beforeData.bloqueado === true }, updateData, EDITABLES);
 
-      // 3. Fetch after state
-      const afterData = await strapi.documents(UID).findOne({
-        documentId,
-        populate: POPULATE as any,
-      });
+        if ('grupo' in updateData) {
+          const where = refWhere(updateData.grupo);
+          if (!where) throw new ValidationError('grupo es obligatorio');
+          const grupo = await strapi.db.query('api::grupo.grupo').findOne({ where });
+          if (!grupo) throw new ValidationError('grupo no existe');
+          updateData.grupo = grupo.documentId;
+        }
+        if ('date' in updateData && (typeof updateData.date !== 'string' || Number.isNaN(Date.parse(updateData.date)))) {
+          throw new ValidationError('date es obligatoria');
+        }
+        if ('description' in updateData) updateData.description = texto(updateData.description) ?? null;
 
-      // 4. Capture audit log
-      const movimientoData = (beforeData as any)?.movimiento;
-      const movimientoId = (movimientoData as any)?.id;
-      const auditLogService = strapi.service('api::audit-log.audit-log');
-      try {
-        await auditLogService.captureAuditLogOrThrow(
-          beforeData,
-          afterData,
-          movimientoId,
-          user?.id
-        );
-      } catch (auditError) {
+        const { date, ...aporteData } = updateData;
+        const movimiento = 'movimiento' in beforeData && typeof beforeData.movimiento === 'object'
+          ? beforeData.movimiento
+          : null;
+        if (date !== undefined) {
+          if (!movimiento || !('documentId' in movimiento) || typeof movimiento.documentId !== 'string' || !movimiento.documentId) {
+            throw new ValidationError('El aporte no tiene movimiento');
+          }
+          await strapi.documents(MOVIMIENTO).update({
+            documentId: movimiento.documentId,
+            data: { date },
+          });
+        }
+
+        if (Object.keys(aporteData).length) {
+          await strapi.documents(UID).update({
+            documentId,
+            data: aporteData,
+            populate: POPULATE as any,
+          });
+        }
+
+        const afterData = await strapi.documents(UID).findOne({
+          documentId,
+          populate: POPULATE as any,
+        });
+
+        const movimientoId = movimiento && 'id' in movimiento && typeof movimiento.id === 'number' ? movimiento.id : undefined;
+        const auditLogService = strapi.service('api::audit-log.audit-log');
         try {
-          await auditLogService.captureAuditLogError({
-            movimiento_id: movimientoId ?? null,
-            user_id: user?.id ?? null,
-            error_message: auditError instanceof Error ? auditError.message : String(auditError),
-            changed_fields: Object.keys(updateData),
+          await auditLogService.captureAuditLogOrThrow(beforeData, afterData, movimientoId, user?.id);
+        } catch (auditError) {
+          auditFailure = { error: auditError, movimientoId: movimientoId ?? null, userId: user?.id ?? null, fields: Object.keys(updateData) };
+          throw auditError;
+        }
+
+        return afterData;
+      });
+    } catch (error) {
+      if (auditFailure) {
+        try {
+          await strapi.service('api::audit-log.audit-log').captureAuditLogError({
+            movimiento_id: auditFailure.movimientoId,
+            user_id: auditFailure.userId,
+            error_message: auditFailure.error instanceof Error ? auditFailure.error.message : String(auditFailure.error),
+            changed_fields: auditFailure.fields,
           });
         } catch (fallbackError) {
           console.error('Error creating fallback audit log for Aporte:', fallbackError);
         }
-
-        throw auditError;
       }
-
-      return result;
-    } catch (error) {
       console.error('Error updating Aporte or capturing audit log:', error);
       throw error;
     }

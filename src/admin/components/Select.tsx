@@ -11,6 +11,7 @@ export const Select = ({
   options,
   required,
   placeholder,
+  disabled,
 }: {
   label: string;
   value: string;
@@ -18,10 +19,12 @@ export const Select = ({
   options: { value: string; label: string }[];
   required?: boolean;
   placeholder?: string;
+  disabled?: boolean;
 }) => (
   <Field.Root width="100%" required={required}>
     <Field.Label>{label}</Field.Label>
     <SingleSelect
+      disabled={disabled}
       value={value || undefined}
       placeholder={placeholder ?? 'Seleccionar…'}
       onChange={(v: string | number) => onChange(String(v))}

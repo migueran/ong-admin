@@ -214,6 +214,7 @@ Todas las rutas protegidas requieren el encabezado:
   - `PUT /aportes/[id]`
     *   **Método:** `PUT`
     *   **Autenticación Requerida:** Sí
+    *   **Descripción:** `data.date` modifica la fecha del movimiento asociado; el aporte no almacena una fecha propia.
 
   - `DELETE /aportes/[id]`
     *   **Método:** `DELETE`

@@ -73,7 +73,6 @@ test('registrar crea un movimiento HABER en ARS y lo asocia al aporte dentro de 
   });
   assert.deepEqual(calls.detail, {
     data: {
-      date: '2026-11-25T03:00:00.000Z',
       description: 'Aporte mensual',
       grupo: grupo.documentId,
       movimiento: 'movimiento-doc',

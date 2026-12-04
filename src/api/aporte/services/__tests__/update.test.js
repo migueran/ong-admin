@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const aporteServiceFactory = require('../../../../../dist/src/api/aporte/services/aporte.js').default;
+const auditServiceFactory = require('../../../../../dist/src/api/audit-log/services/audit-log.js').default;
 
 const { APORTE_UID, setGlobalStrapi } = require('./harness.js');
 
@@ -8,20 +9,17 @@ test('update captura snapshots relacionados y audita el cambio con el usuario au
   const before = {
     documentId: 'aporte-doc',
     grupo: { documentId: 'grupo-doc' },
-    movimiento: { id: 19, amount: 50, cuenta: { documentId: 'cuenta-a' } },
+    description: 'viejo',
+    movimiento: { id: 19, amount: 50 },
   };
-  const after = {
-    documentId: 'aporte-doc',
-    grupo: { documentId: 'grupo-doc' },
-    movimiento: { id: 19, amount: 50, cuenta: { documentId: 'cuenta-b' } },
-  };
-  const result = { documentId: 'aporte-doc', ...after };
+  const after = { ...before, description: 'nuevo' };
   const snapshots = [before, after];
   const findCalls = [];
   let updateCall;
   let auditCall;
   const strapi = {
     contentType: (uid) => ({ kind: 'collectionType', uid }),
+    db: { transaction: async (fn) => fn() },
     documents: (uid) => {
       assert.equal(uid, APORTE_UID);
       return {
@@ -31,7 +29,7 @@ test('update captura snapshots relacionados y audita el cambio con el usuario au
         },
         update: async (params) => {
           updateCall = params;
-          return result;
+          return after;
         },
       };
     },
@@ -47,14 +45,14 @@ test('update captura snapshots relacionados y audita el cambio con el usuario au
   setGlobalStrapi(t, strapi);
 
   const service = aporteServiceFactory({ strapi });
-  const data = { movimiento: { cuenta: 'cuenta-b' } };
+  const data = { description: 'nuevo' };
   const returned = await service.update({
     documentId: 'aporte-doc',
     data,
     user: { id: 17 },
   });
 
-  assert.equal(returned, result);
+  assert.equal(returned, after);
   assert.deepEqual(findCalls, [
     { documentId: 'aporte-doc', populate: ['movimiento', 'grupo'] },
     { documentId: 'aporte-doc', populate: ['movimiento', 'grupo'] },
@@ -81,6 +79,7 @@ test('update crea fallback de auditoría y relanza el error original', async (t)
   let fallbackCall;
   const strapi = {
     contentType: (uid) => ({ kind: 'collectionType', uid }),
+    db: { transaction: async (fn) => fn() },
     documents: () => ({
       findOne: async () => (fallbackCall ? after : before),
       update: async () => ({ documentId: 'aporte-doc' }),
@@ -118,6 +117,7 @@ test('update conserva el error de auditoría original si falla el fallback', asy
 
   const strapi = {
     contentType: (uid) => ({ kind: 'collectionType', uid }),
+    db: { transaction: async (fn) => fn() },
     documents: () => ({
       findOne: async () => ({
         documentId: 'aporte-doc',
@@ -147,6 +147,7 @@ test('update crea fallback con identificadores nulos cuando no están disponible
   let fallbackCall;
   const strapi = {
     contentType: (uid) => ({ kind: 'collectionType', uid }),
+    db: { transaction: async (fn) => fn() },
     documents: () => ({
       findOne: async () => ({ documentId: 'aporte-doc', movimiento: null }),
       update: async () => ({ documentId: 'aporte-doc' }),
@@ -169,4 +170,203 @@ test('update crea fallback con identificadores nulos cuando no están disponible
     error_message: auditError.message,
     changed_fields: [],
   });
+});
+
+function strapiParaUpdate({ before, after, grupos = {}, updates = [], audit = [] }) {
+  const snapshots = [before, after];
+  return {
+    contentType: (uid) => ({ kind: 'collectionType', uid }),
+    db: {
+      transaction: async (fn) => fn(),
+      query: () => ({ findOne: async ({ where }) => grupos[where.documentId] ?? null }),
+    },
+    documents: (uid) => ({
+      findOne: async () => snapshots.shift(),
+      update: async (params) => {
+        updates.push([uid, params]);
+        return { documentId: 'aporte-doc' };
+      },
+    }),
+    service: () => ({ captureAuditLogOrThrow: async (...args) => { audit.push(args); } }),
+  };
+}
+
+test('update cambia description, grupo y fecha del movimiento y audita', async (t) => {
+  const before = {
+    documentId: 'aporte-doc',
+    bloqueado: false,
+    description: 'a',
+    grupo: { documentId: 'g1' },
+    movimiento: { id: 19, documentId: 'mov-doc', date: '2026-01-01T03:00:00.000Z' },
+  };
+  const after = { ...before, movimiento: { ...before.movimiento, date: '2026-02-01T03:00:00.000Z' }, description: 'b', grupo: { documentId: 'g2' } };
+  const updates = [];
+  const audit = [];
+  setGlobalStrapi(t, strapiParaUpdate({ before, after, grupos: { g2: { documentId: 'g2' } }, updates, audit }));
+
+  await aporteServiceFactory({ strapi: global.strapi }).update({
+    documentId: 'aporte-doc',
+    data: { description: ' b ', grupo: 'g2', date: '2026-02-01T03:00:00.000Z' },
+    user: { id: 5 },
+  });
+
+  assert.deepEqual(updates[0], [
+    'api::movimiento.movimiento',
+    { documentId: 'mov-doc', data: { date: '2026-02-01T03:00:00.000Z' } },
+  ]);
+  assert.deepEqual(updates[1][1].data, { description: 'b', grupo: 'g2' });
+  assert.deepEqual(audit, [[before, after, 19, 5]]);
+});
+
+test('update de solo fecha actualiza únicamente movimiento y devuelve su estado actualizado', async (t) => {
+  const before = { documentId: 'aporte-doc', movimiento: { id: 19, documentId: 'mov-doc', date: '2026-01-01' } };
+  const after = { ...before, movimiento: { ...before.movimiento, date: '2026-02-01' } };
+  const updates = [];
+  const audit = [];
+  setGlobalStrapi(t, strapiParaUpdate({ before, after, updates, audit }));
+  const result = await aporteServiceFactory({ strapi: global.strapi }).update({
+    documentId: 'aporte-doc', data: { date: '2026-02-01' }, user: { id: 5 },
+  });
+  assert.deepEqual(updates, [['api::movimiento.movimiento', { documentId: 'mov-doc', data: { date: '2026-02-01' } }]]);
+  assert.equal(result, after);
+  assert.deepEqual(audit, [[before, after, 19, 5]]);
+});
+
+test('el cambio de fecha genera un registro real con snapshots del movimiento', async (t) => {
+  let date = '2026-01-01T03:00:00.000Z';
+  let entry;
+  const strapi = {
+    contentType: (uid) => ({ kind: 'collectionType', uid }),
+    db: { transaction: async (fn) => fn() },
+    documents: (uid) => {
+      if (uid === APORTE_UID) return {
+        findOne: async () => ({ documentId: 'aporte-doc', movimiento: { id: 19, documentId: 'mov-doc', date } }),
+      };
+      if (uid === 'api::movimiento.movimiento') return {
+        update: async ({ data }) => { date = data.date; },
+      };
+      if (uid === 'api::audit-log.audit-log') return {
+        create: async ({ data }) => { entry = data; return data; },
+      };
+      throw new Error(`Unexpected UID: ${uid}`);
+    },
+    service: () => auditServiceFactory({ strapi }),
+  };
+  setGlobalStrapi(t, strapi);
+  await aporteServiceFactory({ strapi }).update({
+    documentId: 'aporte-doc', data: { date: '2026-02-01T03:00:00.000Z' }, user: { id: 5 },
+  });
+  assert.equal(entry.before_data.movimiento.date, '2026-01-01T03:00:00.000Z');
+  assert.equal(entry.after_data.movimiento.date, '2026-02-01T03:00:00.000Z');
+  assert.deepEqual(entry.changed_fields, ['movimiento']);
+  assert.equal(entry.movimiento_id, 19);
+  assert.equal(entry.user_id, 5);
+});
+
+test('un fallo de auditoría revierte el cambio de fecha antes de guardar el error', async (t) => {
+  const originalDate = '2026-01-01T03:00:00.000Z';
+  let date = originalDate;
+  let fallback;
+  const failure = new Error('audit persistence failed');
+  const previousError = console.error;
+  console.error = () => {};
+  t.after(() => { console.error = previousError; });
+  const strapi = {
+    contentType: (uid) => ({ kind: 'collectionType', uid }),
+    db: { transaction: async (fn) => {
+      const saved = date;
+      try { return await fn(); } catch (error) { date = saved; throw error; }
+    } },
+    documents: (uid) => {
+      if (uid === APORTE_UID) return {
+        findOne: async () => ({ documentId: 'aporte-doc', movimiento: { id: 19, documentId: 'mov-doc', date } }),
+      };
+      if (uid === 'api::movimiento.movimiento') return {
+        update: async ({ data }) => { date = data.date; },
+      };
+      throw new Error(`Unexpected UID: ${uid}`);
+    },
+    service: () => ({
+      captureAuditLogOrThrow: async () => { throw failure; },
+      captureAuditLogError: async (data) => { fallback = { ...data, dateAtFallback: date }; },
+    }),
+  };
+  setGlobalStrapi(t, strapi);
+  await assert.rejects(aporteServiceFactory({ strapi }).update({
+    documentId: 'aporte-doc', data: { date: '2026-02-01' }, user: { id: 5 },
+  }), (error) => error === failure);
+  assert.equal(date, originalDate);
+  assert.equal(fallback.dateAtFallback, originalDate);
+  assert.deepEqual(fallback.changed_fields, ['date']);
+});
+
+test('update rechaza fecha inválida o movimiento ausente sin guardar cambios', async (t) => {
+  const previousError = console.error;
+  console.error = () => {};
+  t.after(() => { console.error = previousError; });
+  for (const [movimiento, date, error] of [
+    [{ id: 19, documentId: 'mov-doc' }, 'invalid', /date es obligatoria/],
+    [null, '2026-01-01', /no tiene movimiento/],
+  ]) {
+    const before = { documentId: 'aporte-doc', movimiento };
+    const updates = [];
+    setGlobalStrapi(t, strapiParaUpdate({ before, after: before, updates }));
+    await assert.rejects(aporteServiceFactory({ strapi: global.strapi }).update({
+      documentId: 'aporte-doc', data: { date }, user: { id: 5 },
+    }), error);
+    assert.deepEqual(updates, []);
+  }
+});
+
+test('update rechaza modificar un aporte bloqueado sin actualizar ni auditar', async (t) => {
+  const before = { documentId: 'aporte-doc', bloqueado: true, movimiento: { id: 19 } };
+  const updates = [];
+  const audit = [];
+  const previousError = console.error;
+  console.error = () => {};
+  t.after(() => { console.error = previousError; });
+  setGlobalStrapi(t, strapiParaUpdate({ before, after: before, updates, audit }));
+
+  await assert.rejects(
+    aporteServiceFactory({ strapi: global.strapi }).update({
+      documentId: 'aporte-doc',
+      data: { description: 'x' },
+      user: { id: 5 },
+    }),
+    /bloqueado/
+  );
+  assert.equal(updates.length, 0);
+  assert.equal(audit.length, 0);
+});
+
+test('update permite desbloquear un aporte bloqueado', async (t) => {
+  const before = { documentId: 'aporte-doc', bloqueado: true, movimiento: { id: 19 } };
+  const after = { ...before, bloqueado: false };
+  const audit = [];
+  setGlobalStrapi(t, strapiParaUpdate({ before, after, audit }));
+
+  await aporteServiceFactory({ strapi: global.strapi }).update({
+    documentId: 'aporte-doc',
+    data: { bloqueado: false },
+    user: { id: 5 },
+  });
+  assert.deepEqual(audit, [[before, after, 19, 5]]);
+});
+
+test('update rechaza campos no editables y grupos inexistentes', async (t) => {
+  const before = { documentId: 'aporte-doc', bloqueado: false, movimiento: { id: 19 } };
+  const previousError = console.error;
+  console.error = () => {};
+  t.after(() => { console.error = previousError; });
+  setGlobalStrapi(t, strapiParaUpdate({ before, after: before }));
+  const service = aporteServiceFactory({ strapi: global.strapi });
+
+  await assert.rejects(
+    service.update({ documentId: 'aporte-doc', data: { movimiento: { cuenta: 'c' } }, user: { id: 5 } }),
+    /Solo se puede modificar/
+  );
+  await assert.rejects(
+    service.update({ documentId: 'aporte-doc', data: { grupo: 'nope' }, user: { id: 5 } }),
+    /grupo no existe/
+  );
 });

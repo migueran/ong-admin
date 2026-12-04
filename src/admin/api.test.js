@@ -168,3 +168,16 @@ test('withRollback limpia en orden inverso y continúa si falla una limpieza', a
     [apiModule.UIDS.area, 'area-creada'],
   ]);
 });
+
+test('actualizar envía PUT /<recurso>/<documentId> con el cuerpo envuelto en data', async () => {
+  const calls = [];
+  const apiModule = loadAdminApi({
+    put: async (url, body) => {
+      calls.push([url, body]);
+      return { data: { data: { documentId: 'aporte-1' } } };
+    },
+  });
+  const result = await apiModule.useMovimientosApi('aportes').actualizar('aporte-1', { description: 'x' });
+  assert.deepEqual(calls, [['/aportes/aporte-1', { data: { description: 'x' } }]]);
+  assert.deepEqual(result, { documentId: 'aporte-1' });
+});

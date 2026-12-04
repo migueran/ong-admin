@@ -3,6 +3,7 @@ import { errors } from '@strapi/utils';
 import { assertEditable, assertEsUltimo, bajaInternaActiva, eliminarMovimiento, MOVIMIENTO } from './utils/movimientos';
 
 const { ValidationError } = errors;
+const APORTE = 'api::aporte.aporte';
 const PAGO = 'api::pago.pago';
 const INGRESOS = ['api::aporte.aporte', 'api::espontaneo.espontaneo', 'api::recibo.recibo'];
 const CORRECCION = 'api::correccion.correccion';
@@ -84,7 +85,12 @@ export default {
         // Ahora los detalles de movimiento pueden cambiar bloqueado y otros campos como cuenta
         // La cuenta se cambia a través del endpoint estándar de update() que captura audit logs
         // Allow editing of editable fields: bloqueado, description, nro_comprobante, aportante, etc.
-        const editableFields = uid !== PROVEEDOR ? ['bloqueado', 'description', 'nro_comprobante', 'aportante', 'monto'] : null;
+        const editableFields =
+          uid === APORTE
+            ? ['bloqueado', 'description', 'grupo']
+            : uid !== PROVEEDOR
+              ? ['bloqueado', 'description', 'nro_comprobante', 'aportante', 'monto']
+              : null;
         assertEditable(existente, params.data, editableFields);
         return next();
       }

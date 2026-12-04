@@ -144,16 +144,23 @@ export function registrarDetalle<T>(
 }
 
 export function listadoDetalle(uid: string, page: number, populate: object, filtros: FiltrosListado = {}, pageSize = 10) {
+  const fechaMovimiento = uid === 'api::aporte.aporte';
+  const fecha = filtros.desde || filtros.hasta
+    ? { ...(filtros.desde ? { $gte: filtros.desde } : {}), ...(filtros.hasta ? { $lt: filtros.hasta } : {}) }
+    : undefined;
   return strapi.db.query(uid).findPage({
     page,
     pageSize,
     where: {
-      ...(filtros.cuenta ? { movimiento: { cuenta: { documentId: filtros.cuenta } } } : {}),
-      ...(filtros.desde || filtros.hasta
-        ? { date: { ...(filtros.desde ? { $gte: filtros.desde } : {}), ...(filtros.hasta ? { $lt: filtros.hasta } : {}) } }
-        : {}),
+      ...(filtros.cuenta || (fechaMovimiento && fecha) ? {
+        movimiento: {
+          ...(filtros.cuenta ? { cuenta: { documentId: filtros.cuenta } } : {}),
+          ...(fechaMovimiento && fecha ? { date: fecha } : {}),
+        },
+      } : {}),
+      ...(!fechaMovimiento && fecha ? { date: fecha } : {}),
     },
-    orderBy: { date: 'desc' },
+    orderBy: fechaMovimiento ? { movimiento: { date: 'desc' } } : { date: 'desc' },
     populate: {
       ...populate,
       movimiento: {

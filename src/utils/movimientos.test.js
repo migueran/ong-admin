@@ -49,8 +49,10 @@ test('los cinco controladores transmiten filtros y preservan la respuesta', asyn
     assert.equal(ctx.body, resultado, nombre);
     assert.equal(received.page, 2, nombre);
     assert.equal(received.where.movimiento.cuenta.documentId, 'abc', nombre);
-    assert.equal(received.where.date.$gte.getTime(), new Date('2024-01-01T00:00:00').getTime(), nombre);
-    assert.equal(received.where.date.$lt.getTime(), new Date('2024-02-01T00:00:00').getTime(), nombre);
+    const fecha = nombre === 'aporte' ? received.where.movimiento.date : received.where.date;
+    assert.equal(fecha.$gte.getTime(), new Date('2024-01-01T00:00:00').getTime(), nombre);
+    assert.equal(fecha.$lt.getTime(), new Date('2024-02-01T00:00:00').getTime(), nombre);
+    assert.deepEqual(received.orderBy, nombre === 'aporte' ? { movimiento: { date: 'desc' } } : { date: 'desc' }, nombre);
     const sinFiltros = { query: {} };
     await controller.listado(sinFiltros);
     assert.deepEqual(received.where, {}, nombre);

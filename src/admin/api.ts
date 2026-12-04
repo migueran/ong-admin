@@ -58,7 +58,7 @@ export type Api = ReturnType<typeof useApi>;
 
 // Endpoints propios de movimientos (montados en src/index.ts), autenticados con la sesión del panel.
 export function useMovimientosApi(recurso: string) {
-  const { get, post } = useFetchClient();
+  const { get, post, put } = useFetchClient();
   return {
     async list(page: number, filtros: FiltrosReporte = {}) {
       const q = [...filtrosQuery({ ...filtros, cuenta: filtros.cuenta === TODAS ? undefined : filtros.cuenta }), `page=${page}`].join('&');
@@ -67,6 +67,10 @@ export function useMovimientosApi(recurso: string) {
     },
     async registrar(body: Record<string, unknown>) {
       const { data } = await post(`/${recurso}`, body);
+      return data.data as Doc;
+    },
+    async actualizar(documentId: string, body: Record<string, unknown>) {
+      const { data } = await put(`/${recurso}/${documentId}`, { data: body });
       return data.data as Doc;
     },
   };

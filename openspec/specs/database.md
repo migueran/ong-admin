@@ -133,7 +133,6 @@ export enum TipoMovimiento {
   interface Aporte: {
     id: number;
     movimientoId: Movimiento['id'];
-    date: Date | string;
     description: string;
     grupoId: Grupo['id'];
     bloqueado: boolean; // default false
@@ -145,7 +144,6 @@ export enum TipoMovimiento {
       APORTE {
           int id PK
           int movimiento_id FK
-          timestamp date
           text description
           int grupo_id FK
           boolean bloqueado "default false"
@@ -159,7 +157,6 @@ export enum TipoMovimiento {
   interface Espontaneo: {
     id: number;
     movimientoId: Movimiento['id'];
-    date: Date | string;
     description: string;
     aportante: string;
     bloqueado: boolean; // default false
@@ -171,7 +168,6 @@ export enum TipoMovimiento {
       ESPONTANEO {
           int id PK
           int movimiento_id FK
-          timestamp date
           text description
           text aportante
           boolean bloqueado "default false"
@@ -185,7 +181,6 @@ export enum TipoMovimiento {
     id: number;
     nroComprobante: string;
     movimientoId: Movimiento['id'];
-    date: Date | string;
     description: string;
     bloqueado: boolean; // default false
   }
@@ -197,7 +192,6 @@ export enum TipoMovimiento {
           int id PK
           int movimiento_id FK
           text nro_comprobante
-          timestamp date
           text description
           boolean bloqueado "default false"
       }
@@ -239,7 +233,6 @@ export enum TipoMovimiento {
     text: nroComprobante;
     proveedorId: Proveedor['id'];
     movimientoId: Movimiento['id'];
-    date: Date | string;
     description: string;
     bloqueado: boolean; // default false
   }
@@ -252,7 +245,6 @@ export enum TipoMovimiento {
           text nro_comprobante
           int proveedor_id FK
           int movimiento_id FK
-          timestamp date
           text description
           boolean bloqueado "default false"
       }
