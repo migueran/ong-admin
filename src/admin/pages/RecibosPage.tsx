@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Button, Flex } from '@strapi/design-system';
+import { Alert, Button, Flex } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { TODAS, UIDS, errMsg, useApi, useMovimientosApi } from '../api';
@@ -84,6 +84,7 @@ const RecibosPage = () => {
   };
 
   const save = async () => {
+    if (editing && editing !== 'nuevo' && editing.movimiento?.bloqueado) return;
     if (!cuenta) return setError('Elegí una cuenta');
     setSaving(true);
     setError(null);
@@ -117,16 +118,8 @@ const RecibosPage = () => {
     }
   };
 
-  const toggleLock = async (doc: Doc) => {
-    try {
-      await api.update(uid, doc.documentId, { bloqueado: !doc.bloqueado });
-      await load();
-    } catch (e) {
-      toggleNotification({ type: 'danger', message: errMsg(e) });
-    }
-  };
-
   const esNuevo = editing === 'nuevo';
+  const bloqueado = !!editing && editing !== 'nuevo' && !!editing.movimiento?.bloqueado;
   const datos = (doc: Doc | null | undefined): [string, React.ReactNode][] => [
     ['Fecha', fecha(doc?.date)],
     ...campos.map((c): [string, React.ReactNode] => [c.label, valor(doc, c)]),
@@ -135,7 +128,7 @@ const RecibosPage = () => {
     ['Monto', money(doc?.movimiento?.amount)],
     ['Saldo', money(doc?.movimiento?.saldo)],
     ['Usuario', usuario(doc?.movimiento?.user)],
-    ['Bloqueado', doc?.bloqueado ? 'Sí' : 'No'],
+    ['Bloqueado', doc?.movimiento?.bloqueado ? 'Sí' : 'No'],
   ];
 
   return (
@@ -174,12 +167,14 @@ const RecibosPage = () => {
                   doc.movimiento?.cuenta?.name ?? '-',
                   money(doc.movimiento?.amount),
                   usuario(doc.movimiento?.user),
-                  doc.bloqueado ? 'Sí' : 'No',
+                  doc.movimiento?.bloqueado ? 'Sí' : 'No',
                 ],
               }))}
               onView={setViewing}
               onEdit={openForm}
-              onToggleLock={toggleLock}
+              getLockStatus={(doc) => !!doc.movimiento?.bloqueado}
+              showLockStatus
+              editBlocked
             />
             <Pager page={pageInfo} onChange={setPage} />
           </>
@@ -190,10 +185,12 @@ const RecibosPage = () => {
         open={editing !== null}
         title={esNuevo ? `Nuevo ${singular.toLowerCase()}` : `Editar ${singular.toLowerCase()} (solo cuenta)`}
         saving={saving}
+        disabled={bloqueado}
         error={error}
         onClose={() => setEditing(null)}
         onSubmit={save}
       >
+        {bloqueado && <Alert variant="warning">Este recibo está bloqueado y no puede modificarse.</Alert>}
         {esNuevo ? (
           <>
             {campos.map((c) =>
@@ -240,6 +237,7 @@ const RecibosPage = () => {
                 required
                 value={cuenta}
                 onChange={setCuenta}
+                disabled={bloqueado}
                 options={cuentas.map((c) => ({ value: c.documentId, label: c.name }))}
               />
             </>

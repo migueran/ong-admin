@@ -15,7 +15,6 @@
     "domicilio": { "type": "text" },
     "mail": { "type": "email" },
     "phone": { "type": "string" },
-    "description": { "type": "text" },
-    "bloqueado": { "type": "boolean", "default": false }
+    "description": { "type": "text" }
   }
 }

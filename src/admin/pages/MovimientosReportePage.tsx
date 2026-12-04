@@ -19,7 +19,7 @@ const datosDetalle = (m: Doc): [string, React.ReactNode][] => {
   const comunes: [string, React.ReactNode][] = [
     ['Fecha del documento', fecha(m.origen === 'Aporte' ? m.date : d.date)],
     ['Descripción', d.description],
-    ['Bloqueado', (m.origen === 'Aporte' ? m.bloqueado : d.bloqueado) ? 'Sí' : 'No'],
+    ['Bloqueado', m.bloqueado ? 'Sí' : 'No'],
   ];
   switch (m.origen) {
     case 'Pago':

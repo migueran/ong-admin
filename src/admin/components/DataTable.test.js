@@ -62,15 +62,68 @@ test('el estado de bloqueo es un icono informativo no interactivo para cada apor
   assert.equal((markup.match(/<button aria-label="Editar">/g) || []).length, 2);
 });
 
-test('otras tablas conservan el botón de bloqueo y deshabilitan la edición de bloqueados', () => {
+test('la tabla deshabilita la eliminación cuando el movimiento está bloqueado', () => {
   const markup = renderToStaticMarkup(React.createElement(DataTable, {
     headers: [],
-    rows: [{ doc: { documentId: 'a', bloqueado: true }, cells: [] }],
+    rows: [{ doc: { documentId: 'a', movimiento: { bloqueado: true } }, cells: [] }],
     onEdit: () => {},
-    onToggleLock: () => {},
+    onDelete: () => {},
+    getLockStatus: (doc) => !!doc.movimiento?.bloqueado,
   }));
   assert.match(markup, /<button aria-label="Editar" disabled=""/);
-  assert.match(markup, /<button aria-label="Desbloquear"/);
+  assert.match(markup, /<button aria-label="Eliminar" disabled=""/);
+  assert.doesNotMatch(markup, /aria-label="(?:Bloquear|Desbloquear)"/);
+});
+
+test('recibos, pagos y espontáneos muestran el bloqueo del movimiento y protegen el formulario', () => {
+  for (const file of ['RecibosPage', 'PagosPage', 'EspontaneosPage']) {
+    for (const blocked of [true, false]) {
+      let index = 0;
+      const doc = { documentId: 'doc', bloqueado: !blocked, movimiento: { bloqueado: blocked, cuenta: { documentId: 'cuenta' } } };
+      const fakeReact = {
+        ...React,
+        useEffect: () => {},
+        useState: (initial) => [index++ === 3 ? doc : initial, () => {}],
+      };
+      let table;
+      let modal;
+      let account;
+      let alert = false;
+      const components = new Proxy({}, {
+        get: (_, name) => {
+          if (name === 'DataTable') return (props) => { table = props; return null; };
+          if (name === 'FormModal') return (props) => { modal = props; return React.createElement('div', null, props.children); };
+          if (name === 'Select') return (props) => { if (props.label === 'Cuenta' && props.required) account = props; return null; };
+          return passthrough;
+        },
+      });
+      const page = loadComponent(path.join(__dirname, `../pages/${file}.tsx`), {
+        '@strapi/design-system': {
+          ...designSystem, Button: passthrough,
+          Alert: ({ children }) => { alert = String(children).includes('bloqueado'); return null; },
+        },
+        '@strapi/icons': icons,
+        '@strapi/strapi/admin': {
+          Layouts: { Header: passthrough, Content: passthrough },
+          Page: { Main: passthrough, Loading: passthrough },
+          useNotification: () => ({ toggleNotification: () => {} }),
+        },
+        '../api': { UIDS: {}, useApi: () => ({}), useMovimientosApi: () => ({}), usePagosApi: () => ({}) },
+        '../components': components,
+        '../components/useListadoMovimientos': {
+          useListadoMovimientos: () => ({ rows: [doc], pageInfo: {}, loading: false, load: () => {} }),
+        },
+      }, fakeReact).default;
+      renderToStaticMarkup(page());
+      assert.equal(table.getLockStatus(doc), blocked, file);
+      assert.equal(table.rows[0].cells.at(-1), blocked ? 'Sí' : 'No', file);
+      assert.equal(table.showLockStatus, true, file);
+      assert.equal(table.onToggleLock, undefined, file);
+      assert.equal(modal.disabled, blocked, file);
+      assert.equal(account.disabled, blocked, file);
+      assert.equal(alert, blocked, file);
+    }
+  }
 });
 
 test('el modal de aporte usa el bloqueo del movimiento para deshabilitar todos los campos', () => {
@@ -156,10 +209,11 @@ test('la página de aportes muestra el indicador sin conectar una acción de blo
   assert.equal(tableProps.getLockStatus({ movimiento: { bloqueado: false }, bloqueado: true }), false);
 });
 
-test('el reporte muestra el bloqueo y la fecha del movimiento en el detalle del aporte', () => {
+for (const origen of ['Aporte', 'Recibo', 'Pago', 'Espontáneo', 'Corrección']) {
+test(`el reporte muestra el bloqueo del movimiento para ${origen}`, () => {
   const movement = {
-    documentId: 'mov', origen: 'Aporte', date: '2026-02-01T12:00:00.000Z',
-    bloqueado: true, detalle: { bloqueado: false, description: 'Mensual', grupo: { name: 'Grupo' } },
+    documentId: 'mov', origen, date: '2026-02-01T12:00:00.000Z',
+    bloqueado: true, detalle: { date: '2026-02-01T12:00:00.000Z', bloqueado: false, description: 'Mensual', grupo: { name: 'Grupo' } },
   };
   let index = 0;
   const state = { 0: [movement], 3: false, 8: new Set(['mov']), 9: movement };
@@ -195,6 +249,7 @@ test('el reporte muestra el bloqueo y la fecha del movimiento en el detalle del 
   assert.equal(fields.find(([label]) => label === 'Bloqueado')[1], 'Sí');
   assert.equal(fields.find(([label]) => label === 'Fecha del documento')[1], new Date(movement.date).toLocaleDateString('es-AR'));
 });
+}
 
 test('la tabla, detalle y edición usan la fecha del movimiento asociado', async () => {
     const previousTZ = process.env.TZ;

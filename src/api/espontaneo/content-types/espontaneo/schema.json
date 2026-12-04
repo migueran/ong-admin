@@ -12,7 +12,6 @@
   "attributes": {
     "date": { "type": "datetime", "required": true },
     "description": { "type": "text" },
-    "bloqueado": { "type": "boolean", "default": false },
     "aportante": { "type": "text" },
     "movimiento": {
       "type": "relation",

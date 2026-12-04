@@ -61,16 +61,12 @@ The system SHALL allow users to view complete details of a donation without edit
 - **WHEN** user clicks view icon on a donation row
 - **THEN** system opens a modal showing all donation details in read-only format
 
-### Requirement: Block and unblock donations
-The system SHALL allow users to toggle the bloqueado (blocked) status of a donation. This action SHALL update the donation record and refresh the list.
+### Requirement: Donation lock status
+The donation SHALL be blocked when its associated `movimiento.bloqueado` is true. Its lock status SHALL be displayed as a non-interactive indicator and SHALL NOT be changed from the donation.
 
-#### Scenario: User blocks donation
-- **WHEN** user clicks the toggle lock icon on a donation row
-- **THEN** system sets bloqueado to true and refreshes the list
-
-#### Scenario: User unblocks donation
-- **WHEN** user clicks the toggle lock icon on a blocked donation
-- **THEN** system sets bloqueado to false and refreshes the list
+#### Scenario: User opens a blocked donation
+- **WHEN** the associated movement is blocked
+- **THEN** the edit form displays an explanation and disables its fields and submit action
 
 ### Requirement: Paginate donation results
 The system SHALL provide pagination controls to navigate through donation records when results exceed the page size. The user SHALL be able to move between pages while maintaining current filters.

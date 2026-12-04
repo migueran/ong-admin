@@ -77,19 +77,12 @@ export async function calcularSaldo(cuentaId: number, type: TipoMovimiento, amou
 // Campos que Strapi agrega por su cuenta en las actualizaciones.
 const CAMPOS_SISTEMA = ['id', 'documentId', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'publishedAt', 'locale'];
 
-// Un registro bloqueado solo admite ser desbloqueado; `permitidos` limita los campos editables.
+// `permitidos` limita los campos editables.
 export function assertEditable(
-  existente: { bloqueado?: boolean },
   data: Record<string, unknown> = {},
   permitidos: string[] | null
 ) {
   const campos = Object.keys(data).filter((k) => !CAMPOS_SISTEMA.includes(k));
-  if (existente.bloqueado) {
-    if (campos.length !== 1 || campos[0] !== 'bloqueado' || data.bloqueado !== false) {
-      throw new ValidationError('El registro está bloqueado y no puede modificarse');
-    }
-    return;
-  }
   if (permitidos && campos.some((k) => !permitidos.includes(k))) {
     throw new ValidationError(`Solo se puede modificar: ${permitidos.join(', ')}`);
   }

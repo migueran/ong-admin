@@ -61,16 +61,12 @@ The system SHALL allow users to view complete details of a receipt without editi
 - **WHEN** user clicks view icon on a receipt row
 - **THEN** system opens a modal showing all receipt details in read-only format
 
-### Requirement: Block and unblock receipts
-The system SHALL allow users to toggle the bloqueado (blocked) status of a receipt. This action SHALL update the receipt record and refresh the list.
+### Requirement: Receipt lock status
+The receipt SHALL be blocked when its associated `movimiento.bloqueado` is true. Its lock status SHALL be displayed as a non-interactive indicator and SHALL NOT be changed from the receipt.
 
-#### Scenario: User blocks receipt
-- **WHEN** user clicks the toggle lock icon on a receipt row
-- **THEN** system sets bloqueado to true and refreshes the list
-
-#### Scenario: User unblocks receipt
-- **WHEN** user clicks the toggle lock icon on a blocked receipt
-- **THEN** system sets bloqueado to false and refreshes the list
+#### Scenario: User opens a blocked receipt
+- **WHEN** the associated movement is blocked
+- **THEN** the edit form displays an explanation and disables its fields and submit action
 
 ### Requirement: Paginate receipt results
 The system SHALL provide pagination controls to navigate through receipt records when results exceed the page size. The user SHALL be able to move between pages while maintaining current filters.

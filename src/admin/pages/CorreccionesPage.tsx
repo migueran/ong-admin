@@ -110,15 +110,6 @@ const CorreccionesPage = () => {
     }
   };
 
-  const toggleLock = async (doc: Doc) => {
-    try {
-      await api.update(UIDS.correccion, doc.documentId, { bloqueado: !doc.bloqueado });
-      await load();
-    } catch (e) {
-      toggleNotification({ type: 'danger', message: errMsg(e) });
-    }
-  };
-
   return (
     <Page.Main>
       <Layouts.Header
@@ -157,11 +148,12 @@ const CorreccionesPage = () => {
                   doc.movimiento?.cuenta?.name ?? '-',
                   money(doc.movimiento?.amount),
                   usuario(doc.movimiento?.user),
-                  doc.bloqueado ? 'Sí' : 'No',
+                  doc.movimiento?.bloqueado ? 'Sí' : 'No',
                 ],
               }))}
               onView={setViewing}
-              onToggleLock={toggleLock}
+              getLockStatus={(doc) => !!doc.movimiento?.bloqueado}
+              showLockStatus
             />
             <Pager page={pageInfo} onChange={setPage} />
           </>
@@ -210,7 +202,7 @@ const CorreccionesPage = () => {
           ['Saldo', money(viewing?.movimiento?.saldo)],
           ['Usuario', usuario(viewing?.movimiento?.user)],
           ['Descripción', viewing?.description],
-          ['Bloqueado', viewing?.bloqueado ? 'Sí' : 'No'],
+          ['Bloqueado', viewing?.movimiento?.bloqueado ? 'Sí' : 'No'],
         ]}
       />
     </Page.Main>

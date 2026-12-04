@@ -516,8 +516,8 @@ export interface ApiAuditLogAuditLog extends Struct.CollectionTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
-    after_data: Schema.Attribute.JSON;
-    before_data: Schema.Attribute.JSON;
+    after_data: Schema.Attribute.JSON & Schema.Attribute.Required;
+    before_data: Schema.Attribute.JSON & Schema.Attribute.Required;
     changed_fields: Schema.Attribute.JSON & Schema.Attribute.Required;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
@@ -529,13 +529,13 @@ export interface ApiAuditLogAuditLog extends Struct.CollectionTypeSchema {
       'api::audit-log.audit-log'
     > &
       Schema.Attribute.Private;
-    movimiento_id: Schema.Attribute.Integer;
+    movimiento_id: Schema.Attribute.Integer & Schema.Attribute.Required;
     publishedAt: Schema.Attribute.DateTime;
     timestamp: Schema.Attribute.DateTime & Schema.Attribute.Required;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    user_id: Schema.Attribute.Integer;
+    user_id: Schema.Attribute.Integer & Schema.Attribute.Required;
   };
 }
 
@@ -578,7 +578,6 @@ export interface ApiCorreccionCorreccion extends Struct.CollectionTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
-    bloqueado: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -652,7 +651,6 @@ export interface ApiEspontaneoEspontaneo extends Struct.CollectionTypeSchema {
   };
   attributes: {
     aportante: Schema.Attribute.Text;
-    bloqueado: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -765,7 +763,6 @@ export interface ApiPagoPago extends Struct.CollectionTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
-    bloqueado: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -803,7 +800,6 @@ export interface ApiProveedorProveedor extends Struct.CollectionTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
-    bloqueado: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -837,7 +833,6 @@ export interface ApiReciboRecibo extends Struct.CollectionTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
-    bloqueado: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;

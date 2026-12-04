@@ -71,15 +71,6 @@ const ProveedoresPage = () => {
     }
   };
 
-  const toggleLock = async (doc: Doc) => {
-    try {
-      await api.update(UIDS.proveedor, doc.documentId, { bloqueado: !doc.bloqueado });
-      await load();
-    } catch (e) {
-      toggleNotification({ type: 'danger', message: errMsg(e) });
-    }
-  };
-
   const confirmDelete = async () => {
     if (!toDelete) return;
     try {
@@ -111,15 +102,14 @@ const ProveedoresPage = () => {
         ) : (
           <>
             <DataTable
-              headers={['Nombre', 'CUIT', 'Mail', 'Teléfono', 'Bloqueado']}
+              headers={['Nombre', 'CUIT', 'Mail', 'Teléfono']}
               rows={rows.map((doc) => ({
                 doc,
-                cells: [doc.name, doc.cuit ?? '-', doc.mail ?? '-', doc.phone ?? '-', doc.bloqueado ? 'Sí' : 'No'],
+                cells: [doc.name, doc.cuit ?? '-', doc.mail ?? '-', doc.phone ?? '-'],
               }))}
               onView={setViewing}
               onEdit={openForm}
               onDelete={setToDelete}
-              onToggleLock={toggleLock}
             />
             <Pager page={pageInfo} onChange={setPage} />
           </>
@@ -154,7 +144,6 @@ const ProveedoresPage = () => {
           ['Mail', viewing?.mail],
           ['Teléfono', viewing?.phone],
           ['Descripción', viewing?.description],
-          ['Bloqueado', viewing?.bloqueado ? 'Sí' : 'No'],
         ]}
       />
 

@@ -60,5 +60,37 @@ test('el middleware de aporte consulta el bloqueo del movimiento para editar y e
   await assert.rejects(editable({
     uid: 'api::aporte.aporte', action: 'update',
     params: { documentId: 'aporte', data: { bloqueado: true } },
-  }, () => 'ok'), /Solo se puede modificar/);
+  }, () => 'ok'), /balances/);
+});
+
+test('recibos, pagos, espontáneos y correcciones dependen del bloqueo de su movimiento', async () => {
+  for (const tipo of ['recibo', 'pago', 'espontaneo', 'correccion']) {
+    const uid = `api::${tipo}.${tipo}`;
+    const blocked = middlewareFor({ movimiento: { bloqueado: true } });
+    for (const action of ['update', 'delete']) {
+      await assert.rejects(blocked({
+        uid, action, params: { documentId: 'doc', data: { description: 'nuevo' } },
+      }, () => { throw new Error('No debe guardar'); }), /bloqueado/, tipo);
+    }
+
+    const editable = middlewareFor({ movimiento: { bloqueado: false }, bloqueado: true });
+    assert.equal(await editable({
+      uid, action: 'update', params: { documentId: 'doc', data: { description: 'nuevo' } },
+    }, () => 'ok'), 'ok', tipo);
+    await assert.rejects(editable({
+      uid, action: 'update', params: { documentId: 'doc', data: { bloqueado: false } },
+    }, () => 'ok'), /balances/, tipo);
+  }
+});
+
+test('un proveedor no hereda ni puede modificar el antiguo bloqueo', async () => {
+  const middleware = middlewareFor({ bloqueado: true });
+  assert.equal(await middleware({
+    uid: 'api::proveedor.proveedor', action: 'update',
+    params: { documentId: 'prov', data: { name: 'Nuevo' } },
+  }, () => 'ok'), 'ok');
+  await assert.rejects(middleware({
+    uid: 'api::proveedor.proveedor', action: 'update',
+    params: { documentId: 'prov', data: { bloqueado: true } },
+  }, () => 'ok'), /balances/);
 });

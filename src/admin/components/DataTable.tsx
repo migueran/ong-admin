@@ -19,17 +19,15 @@ export const DataTable = ({
   onEdit,
   onDelete,
   onView,
-  onToggleLock,
   showLockStatus,
   editBlocked,
-  getLockStatus = (doc) => !!doc.bloqueado,
+  getLockStatus = () => false,
 }: {
   headers: string[];
   rows: { doc: Doc; cells: React.ReactNode[] }[];
   onEdit?: (doc: Doc) => void;
   onDelete?: (doc: Doc) => void;
   onView?: (doc: Doc) => void;
-  onToggleLock?: (doc: Doc) => void;
   showLockStatus?: boolean;
   editBlocked?: boolean;
   getLockStatus?: (doc: Doc) => boolean;
@@ -72,16 +70,7 @@ export const DataTable = ({
                   <Trash />
                 </IconButton>
               )}
-              {onToggleLock && (
-                <IconButton
-                  label={getLockStatus(doc) ? 'Desbloquear' : 'Bloquear'}
-                  variant={getLockStatus(doc) ? 'danger-light' : 'tertiary'}
-                  onClick={() => onToggleLock(doc)}
-                >
-                  <Lock />
-                </IconButton>
-              )}
-              {showLockStatus && !onToggleLock && (
+              {showLockStatus && (
                 <Typography textColor={getLockStatus(doc) ? 'danger600' : 'neutral600'}>
                   <span role="img" aria-label={getLockStatus(doc) ? 'Bloqueado' : 'Desbloqueado'} title={getLockStatus(doc) ? 'Bloqueado' : 'Desbloqueado'}>
                     <Lock />

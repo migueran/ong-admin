@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Button, Flex } from '@strapi/design-system';
+import { Alert, Button, Flex } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { NUEVO, TODAS, UIDS, errMsg, useApi, usePagosApi } from '../api';
@@ -76,6 +76,7 @@ const PagosPage = () => {
   const setProv = (campo: keyof ProveedorNuevo) => (v: string) => setNuevoProv((p) => ({ ...p, [campo]: v }));
 
   const save = async () => {
+    if (editing && editing !== 'nuevo' && editing.movimiento?.bloqueado) return;
     if (!cuenta) return setError('Elegí una cuenta');
     setSaving(true);
     setError(null);
@@ -116,15 +117,6 @@ const PagosPage = () => {
     }
   };
 
-  const toggleLock = async (doc: Doc) => {
-    try {
-      await api.update(UIDS.pago, doc.documentId, { bloqueado: !doc.bloqueado });
-      await load();
-    } catch (e) {
-      toggleNotification({ type: 'danger', message: errMsg(e) });
-    }
-  };
-
   const confirmDelete = async () => {
     if (!toDelete) return;
     try {
@@ -141,6 +133,7 @@ const PagosPage = () => {
 
   const cuentaOptions = cuentas.map((c) => ({ value: c.documentId, label: c.name }));
   const esNuevo = editing === 'nuevo';
+  const bloqueado = !!editing && editing !== 'nuevo' && !!editing.movimiento?.bloqueado;
 
   return (
     <Page.Main>
@@ -180,13 +173,15 @@ const PagosPage = () => {
                   doc.movimiento?.cuenta?.name ?? '-',
                   money(doc.movimiento?.amount),
                   usuario(doc.movimiento?.user),
-                  doc.bloqueado ? 'Sí' : 'No',
+                  doc.movimiento?.bloqueado ? 'Sí' : 'No',
                 ],
               }))}
               onView={setViewing}
               onEdit={openForm}
               onDelete={setToDelete}
-              onToggleLock={toggleLock}
+              getLockStatus={(doc) => !!doc.movimiento?.bloqueado}
+              showLockStatus
+              editBlocked
             />
             <Pager page={pageInfo} onChange={setPage} />
           </>
@@ -197,10 +192,12 @@ const PagosPage = () => {
         open={editing !== null}
         title={esNuevo ? 'Nuevo pago' : 'Editar pago (solo cuenta)'}
         saving={saving}
+        disabled={bloqueado}
         error={error}
         onClose={() => setEditing(null)}
         onSubmit={save}
       >
+        {bloqueado && <Alert variant="warning">Este pago está bloqueado y no puede modificarse.</Alert>}
         {esNuevo && (
           <>
             <Select
@@ -226,7 +223,7 @@ const PagosPage = () => {
             )}
           </>
         )}
-        <Select label="Cuenta" required value={cuenta} onChange={setCuenta} options={cuentaOptions} />
+        <Select label="Cuenta" required value={cuenta} onChange={setCuenta} options={cuentaOptions} disabled={bloqueado} />
         {esNuevo ? (
           <>
             <AmountInput amount={amount} onChange={setAmount} required />
@@ -260,7 +257,7 @@ const PagosPage = () => {
           ['Saldo', money(viewing?.movimiento?.saldo)],
           ['Usuario', usuario(viewing?.movimiento?.user)],
           ['Descripción', viewing?.description],
-          ['Bloqueado', viewing?.bloqueado ? 'Sí' : 'No'],
+          ['Bloqueado', viewing?.movimiento?.bloqueado ? 'Sí' : 'No'],
         ]}
       />
 

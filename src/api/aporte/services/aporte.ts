@@ -78,7 +78,7 @@ export default factories.createCoreService(UID, () => ({
         if (movimiento && 'bloqueado' in movimiento && movimiento.bloqueado === true) {
           throw new ValidationError('El registro está bloqueado y no puede modificarse');
         }
-        assertEditable({}, updateData, EDITABLES);
+        assertEditable(updateData, EDITABLES);
 
         if ('grupo' in updateData) {
           const where = refWhere(updateData.grupo);

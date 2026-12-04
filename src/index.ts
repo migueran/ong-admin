@@ -94,20 +94,23 @@ export default {
       if (!existente) return next();
 
       if (action === 'update') {
-        if (uid === APORTE && existente.movimiento?.bloqueado) {
+        if (Object.prototype.hasOwnProperty.call(params.data ?? {}, 'bloqueado')) {
+          throw new ValidationError('El bloqueo de movimientos se realiza mediante balances');
+        }
+        if (uid !== PROVEEDOR && existente.movimiento?.bloqueado) {
           throw new ValidationError('El registro está bloqueado y no puede modificarse');
         }
         const editableFields =
           uid === APORTE
             ? ['description', 'grupo']
             : uid !== PROVEEDOR
-              ? ['bloqueado', 'description', 'nro_comprobante', 'aportante', 'monto']
+              ? ['description', 'nro_comprobante', 'aportante', 'monto']
               : null;
-        assertEditable(existente, params.data, editableFields);
+        assertEditable(params.data, editableFields);
         return next();
       }
 
-      if (uid === APORTE ? existente.movimiento?.bloqueado : existente.bloqueado) {
+      if (uid !== PROVEEDOR && existente.movimiento?.bloqueado) {
         throw new ValidationError('El registro está bloqueado y no puede eliminarse');
       }
 
