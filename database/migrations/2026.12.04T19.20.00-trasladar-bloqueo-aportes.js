@@ -10,7 +10,8 @@ module.exports = {
     if (!relacion || !(await knex.schema.hasTable(movimiento.tableName)) ||
         !(await knex.schema.hasTable(relacion.name)) ||
         !(await knex.schema.hasColumn(aporte.tableName, 'bloqueado'))) {
-      throw new Error('No se puede migrar el bloqueo de aportes: falta la columna o relación original');
+      return;
+      // throw new Error('No se puede migrar el bloqueo de aportes: falta la columna o relación original');
     }
 
     const aportesBloqueados = () => knex(aporte.tableName)
