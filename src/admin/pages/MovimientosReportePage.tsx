@@ -5,6 +5,7 @@ import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { UIDS, errMsg, useApi, useReporteMovimientosApi } from '../api';
 import type { Doc, Page as PageInfo } from '../api';
 import { DateInput, Pager, Select, ViewModal, TextMultiline } from '../components';
+import { LockStatus } from '../components/LockStatus';
 
 const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
 const money = (v: unknown) =>
@@ -58,7 +59,7 @@ const datosMovimiento = (m: Doc | null): [string, React.ReactNode][] => [
 
 const TODAS = '__todas__';
 
-const HEADERS = ['', 'Tipo', 'Fecha', 'Cuenta', 'Usuario', 'Debe', 'Haber', 'Saldo', 'Bloqueado', 'Acciones'];
+const HEADERS = ['', 'Tipo', 'Fecha', 'Cuenta', 'Usuario', 'Debe', 'Haber', 'Saldo', 'Acciones'];
 
 const MovimientosReportePage = () => {
   const api = useApi();
@@ -172,7 +173,7 @@ const MovimientosReportePage = () => {
               <Tbody>
                 {rows.map((m) => {
                   const abierto = expandido.has(m.documentId);
-                  const detalle = datosDetalle(m);
+                  const detalle = datosDetalle(m).filter(([label]) => label !== 'Bloqueado');
                   return (
                     <React.Fragment key={m.documentId}>
                       <Tr>
@@ -188,11 +189,13 @@ const MovimientosReportePage = () => {
                         <Td><Typography>{money(m.debe)}</Typography></Td>
                         <Td><Typography>{money(m.haber)}</Typography></Td>
                         <Td><Typography>{money(m.saldo)}</Typography></Td>
-                        <Td><Typography>{m.bloqueado ? 'Sí' : 'No'}</Typography></Td>
                         <Td>
-                          <IconButton label="Ver" onClick={() => setViewing(m)}>
-                            <Eye />
-                          </IconButton>
+                          <Flex gap={1}>
+                            <IconButton label="Ver" onClick={() => setViewing(m)}>
+                              <Eye />
+                            </IconButton>
+                            <LockStatus bloqueado={!!m.bloqueado} />
+                          </Flex>
                         </Td>
                       </Tr>
                       {abierto && (

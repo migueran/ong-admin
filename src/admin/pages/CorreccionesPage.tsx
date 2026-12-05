@@ -138,7 +138,7 @@ const CorreccionesPage = () => {
         ) : (
           <>
             <DataTable
-              headers={['Fecha', 'Corrige', 'Tipo', 'Cuenta', 'Monto', 'Usuario', 'Bloqueado']}
+              headers={['Fecha', 'Corrige', 'Tipo', 'Cuenta', 'Monto', 'Usuario']}
               rows={rows.map((doc) => ({
                 doc,
                 cells: [
@@ -148,7 +148,6 @@ const CorreccionesPage = () => {
                   doc.movimiento?.cuenta?.name ?? '-',
                   money(doc.movimiento?.amount),
                   usuario(doc.movimiento?.user),
-                  doc.movimiento?.bloqueado ? 'Sí' : 'No',
                 ],
               }))}
               onView={setViewing}

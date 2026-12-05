@@ -16,6 +16,9 @@ function loadComponent(file, modules, react = React) {
     (name) => {
       if (name === 'react') return react;
       if (name === '../components/Date') return loadComponent(path.join(__dirname, 'Date.tsx'), { '@strapi/design-system': designSystem }, react);
+      if (name === './LockStatus' || name === '../components/LockStatus') {
+        return loadComponent(path.join(__dirname, 'LockStatus.tsx'), { '@strapi/design-system': designSystem }, react);
+      }
       if (name in modules) return modules[name];
       throw new Error(`Unexpected import: ${name}`);
     },
@@ -28,7 +31,7 @@ function loadComponent(file, modules, react = React) {
 const passthrough = ({ children }) => React.createElement('div', null, children);
 const icon = () => React.createElement('svg');
 const designSystem = {
-  Typography: passthrough,
+  Typography: ({ children, textColor }) => React.createElement('div', { 'data-color': textColor }, children),
   IconButton: ({ label, disabled, children }) =>
     React.createElement('button', { 'aria-label': label, disabled }, children),
   Table: passthrough,
@@ -59,6 +62,8 @@ test('el estado de bloqueo es un icono informativo no interactivo para cada apor
   }));
   assert.match(markup, /<span role="img" aria-label="Bloqueado" title="Bloqueado">/);
   assert.match(markup, /<span role="img" aria-label="Desbloqueado" title="Desbloqueado">/);
+  assert.match(markup, /data-color="danger600"><span role="img" aria-label="Bloqueado"[^>]*>.*?d="M5 6V4a3 3 0 0 1 6 0v2"/);
+  assert.match(markup, /data-color="success600"><span role="img" aria-label="Desbloqueado"[^>]*>.*?d="M5 6V4a3 3 0 0 1 5.85-.94"/);
   assert.doesNotMatch(markup, /aria-label="(?:Bloquear|Desbloquear)"/);
   assert.equal((markup.match(/<button aria-label="Editar">/g) || []).length, 2);
 });
@@ -118,7 +123,8 @@ test('recibos, pagos y espontáneos muestran el bloqueo del movimiento y protege
       }, fakeReact).default;
       renderToStaticMarkup(page());
       assert.equal(table.getLockStatus(doc), blocked, file);
-      assert.equal(table.rows[0].cells.at(-1), blocked ? 'Sí' : 'No', file);
+      assert.equal(table.headers.includes('Bloqueado'), false, file);
+      assert.equal(table.rows[0].cells.length, table.headers.length, file);
       assert.equal(table.showLockStatus, true, file);
       assert.equal(table.onToggleLock, undefined, file);
       assert.equal(modal.disabled, blocked, file);
@@ -539,6 +545,7 @@ test('la página de aportes muestra el indicador sin conectar una acción de blo
   }).default;
 
   renderToStaticMarkup(React.createElement(page));
+  assert.equal(tableProps.headers.includes('Bloqueado'), false);
   assert.equal(tableProps.showLockStatus, true);
   assert.equal(tableProps.editBlocked, true);
   assert.equal(tableProps.onToggleLock, undefined);
@@ -547,10 +554,11 @@ test('la página de aportes muestra el indicador sin conectar una acción de blo
 });
 
 for (const origen of ['Aporte', 'Recibo', 'Pago', 'Espontáneo', 'Corrección']) {
-test(`el reporte muestra el bloqueo del movimiento para ${origen}`, () => {
+for (const blocked of [true, false]) {
+test(`el reporte muestra el icono del movimiento ${blocked ? 'bloqueado' : 'desbloqueado'} para ${origen}`, () => {
   const movement = {
     documentId: 'mov', origen, date: '2026-02-01T12:00:00.000Z',
-    bloqueado: true, detalle: { date: '2024-01-01T12:00:00.000Z', bloqueado: false, description: 'Mensual', grupo: { name: 'Grupo' } },
+    bloqueado: blocked, detalle: { date: '2024-01-01T12:00:00.000Z', bloqueado: !blocked, description: 'Mensual', grupo: { name: 'Grupo' } },
   };
   let index = 0;
   const state = { 0: [movement], 3: false, 8: new Set(['mov']), 9: movement };
@@ -581,12 +589,17 @@ test(`el reporte muestra el bloqueo del movimiento para ${origen}`, () => {
     '../components': components,
   }, fakeReact).default;
   const markup = renderToStaticMarkup(page());
-  assert.equal((markup.match(/>Sí</g) || []).length, 2);
-  assert.equal(fields.find(([label]) => label === 'Movimiento bloqueado')[1], 'Sí');
-  assert.equal(fields.find(([label]) => label === 'Bloqueado')[1], 'Sí');
+  assert.doesNotMatch(markup, />Bloqueado</);
+  assert.doesNotMatch(markup, />Sí</);
+  assert.match(markup, blocked
+    ? /data-color="danger600"><span role="img" aria-label="Bloqueado"/
+    : /data-color="success600"><span role="img" aria-label="Desbloqueado"/);
+  assert.equal(fields.find(([label]) => label === 'Movimiento bloqueado')[1], blocked ? 'Sí' : 'No');
+  assert.equal(fields.find(([label]) => label === 'Bloqueado')[1], blocked ? 'Sí' : 'No');
   assert.equal(fields.find(([label]) => label === 'Fecha del documento')[1],
     new Date(origen === 'Corrección' ? movement.detalle.date : movement.date).toLocaleDateString('es-AR'));
 });
+}
 }
 
 test('la tabla, detalle y edición usan la fecha del movimiento asociado', async () => {

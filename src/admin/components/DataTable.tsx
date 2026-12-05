@@ -10,8 +10,9 @@ import {
   Th,
   Flex,
 } from '@strapi/design-system';
-import { Eye, Pencil, Trash, Lock } from '@strapi/icons';
+import { Eye, Pencil, Trash } from '@strapi/icons';
 import type { Doc} from '../api';
+import { LockStatus } from './LockStatus';
 
 export const DataTable = ({
   headers,
@@ -70,13 +71,7 @@ export const DataTable = ({
                   <Trash />
                 </IconButton>
               )}
-              {showLockStatus && (
-                <Typography textColor={getLockStatus(doc) ? 'danger600' : 'neutral600'}>
-                  <span role="img" aria-label={getLockStatus(doc) ? 'Bloqueado' : 'Desbloqueado'} title={getLockStatus(doc) ? 'Bloqueado' : 'Desbloqueado'}>
-                    <Lock />
-                  </span>
-                </Typography>
-              )}
+              {showLockStatus && <LockStatus bloqueado={getLockStatus(doc)} />}
             </Flex>
           </Td>
         </Tr>

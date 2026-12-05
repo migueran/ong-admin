@@ -6,7 +6,7 @@ Provides a form for recording and managing financial receipts (recibos), allowin
 ## Requirements
 
 ### Requirement: Display receipt list with filtering
-The system SHALL display a paginated list of all receipts with filtering by account and date range. The table SHALL show fecha (date), nroComprobante, cuenta (account), monto (amount), usuario (user), and bloqueado (blocked status).
+The system SHALL display a paginated list of all receipts with filtering by account and date range. The table SHALL show fecha (date), nroComprobante, cuenta (account), monto (amount), usuario (user), and a non-interactive lock icon: red and closed when blocked, green and open when unlocked.
 The date displayed, filtered and sorted SHALL be the associated movimiento's date; a receipt does not store a separate date.
 
 #### Scenario: User views receipt list

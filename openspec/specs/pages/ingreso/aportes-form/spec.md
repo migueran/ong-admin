@@ -6,7 +6,7 @@ Provides a form for recording and managing group contributions (aportes), allowi
 ## Requirements
 
 ### Requirement: Display contribution list with filtering
-The system SHALL display a paginated list of all group contributions with filtering by account and date range. The table SHALL show fecha (date), grupo (group), cuenta (account), monto (amount), usuario (user), and bloqueado (blocked status).
+The system SHALL display a paginated list of all group contributions with filtering by account and date range. The table SHALL show fecha (date), grupo (group), cuenta (account), monto (amount), usuario (user), and a non-interactive lock icon: red and closed when blocked, green and open when unlocked.
 The date displayed, filtered and sorted SHALL be the associated movimiento's date.
 
 #### Scenario: User views contribution list

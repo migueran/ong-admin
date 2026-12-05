@@ -157,7 +157,7 @@ const EspontaneosPage = () => {
         ) : (
           <>
             <DataTable
-              headers={['Fecha', ...campos.map((c) => c.label), 'Cuenta', 'Monto', 'Usuario', 'Bloqueado']}
+              headers={['Fecha', ...campos.map((c) => c.label), 'Cuenta', 'Monto', 'Usuario']}
               rows={rows.map((doc) => ({
                 doc,
                 cells: [
@@ -166,7 +166,6 @@ const EspontaneosPage = () => {
                   doc.movimiento?.cuenta?.name ?? '-',
                   money(doc.movimiento?.amount),
                   usuario(doc.movimiento?.user),
-                  doc.movimiento?.bloqueado ? 'Sí' : 'No',
                 ],
               }))}
               onView={setViewing}
