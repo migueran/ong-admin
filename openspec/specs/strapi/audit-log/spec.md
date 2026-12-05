@@ -22,7 +22,7 @@ The system SHALL maintain an `audit_log` collection in Strapi with the following
 
 #### Scenario: Audit log tracks field-level changes
 - **WHEN** a movement is updated
-- **THEN** the audit log entry includes `changed_fields` as JSON array/object listing only the fields that differ between before and after states (e.g., `["amount", "cuenta"]`)
+- **THEN** the audit log entry includes `changed_fields` as JSON array listing only the business fields that differ between before and after states (e.g., `["description", "movimiento.amount"]`), omitting `updatedAt` and `publishedAt`
 
 #### Scenario: Audit log records user accountability
 - **WHEN** a movement is updated
@@ -75,16 +75,16 @@ The system SHALL capture the complete nested state of related records (Movimient
 
 #### Scenario: Audit log preserves movimiento amount
 - **WHEN** a movement-related record is updated and the underlying Movimiento's `amount` field differs
-- **THEN** `changed_fields` includes `"amount"` and both `before_data` and `after_data` include the previous and new Movimiento amount values
+- **THEN** `changed_fields` includes `"movimiento.amount"` and both `before_data` and `after_data` include the previous and new Movimiento amount values
 
 #### Scenario: Audit log preserves movimiento cuenta
 - **WHEN** a movement-related record is updated and the underlying Movimiento's `cuenta` reference differs
-- **THEN** `changed_fields` includes `"cuenta"` and both `before_data` and `after_data` include the previous and new Movimiento cuenta details
+- **THEN** `changed_fields` includes `"movimiento.cuenta"` and both `before_data` and `after_data` include the previous and new Movimiento cuenta details
 
 #### Scenario: Audit log preserves movimiento type
 - **WHEN** a Movimiento's `type` field changes (DEBE/HABER)
-- **THEN** `changed_fields` includes `"type"` and both snapshots reflect the type change
+- **THEN** `changed_fields` includes `"movimiento.type"` and both snapshots reflect the type change
 
 #### Scenario: Audit log preserves movimiento currency
 - **WHEN** a Movimiento's `currency` field changes (ARS/USS)
-- **THEN** `changed_fields` includes `"currency"` and both snapshots reflect the currency change
+- **THEN** `changed_fields` includes `"movimiento.currency"` and both snapshots reflect the currency change

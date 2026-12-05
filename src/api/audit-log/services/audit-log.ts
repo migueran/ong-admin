@@ -2,6 +2,36 @@ import { factories } from '@strapi/strapi';
 
 const UID = 'api::audit-log.audit-log';
 
+const IGNORED_FIELDS = new Set(['updatedAt', 'publishedAt']);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function valuesDiffer(before: unknown, after: unknown): boolean {
+  return JSON.stringify(before) !== JSON.stringify(after);
+}
+
+/**
+ * Properties of the linked movement that actually changed, named movimiento.<property>.
+ * Timestamp fields are omitted so the audit list stays focused on business data.
+ */
+function movimientoChanges(before: unknown, after: unknown): string[] {
+  if (!isRecord(before) || !isRecord(after)) {
+    return valuesDiffer(before, after) ? ['movimiento'] : [];
+  }
+
+  const changes: string[] = [];
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  for (const key of keys) {
+    if (IGNORED_FIELDS.has(key)) continue;
+    if (valuesDiffer(before[key], after[key])) {
+      changes.push(`movimiento.${key}`);
+    }
+  }
+  return changes;
+}
+
 /**
  * Compute the diff between before and after objects.
  * Returns an array of field names that changed.
@@ -15,19 +45,18 @@ function computeChangedFields(beforeData: any, afterData: any): string[] {
   const allKeys = new Set([...Object.keys(beforeData), ...Object.keys(afterData)]);
 
   for (const key of allKeys) {
+    if (IGNORED_FIELDS.has(key)) continue;
+
     const before = beforeData[key];
     const after = afterData[key];
+    if (key === 'movimiento') {
+      changedFields.push(...movimientoChanges(before, after));
+      continue;
+    }
 
-    // Simple equality check for primitives and objects
-    if (JSON.stringify(before) !== JSON.stringify(after)) {
+    if (valuesDiffer(before, after)) {
       changedFields.push(key);
     }
-  }
-
-  if (beforeData.movimiento && afterData.movimiento &&
-      JSON.stringify(beforeData.movimiento.date) !== JSON.stringify(afterData.movimiento.date) &&
-      !changedFields.includes('date')) {
-    changedFields.push('date');
   }
 
   return changedFields;

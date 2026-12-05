@@ -98,7 +98,7 @@ test('actualiza los campos permitidos y audita snapshots completos de recibo y m
   assert.equal(entry.before_data.movimiento.date, '2026-01-01T03:00:00.000Z');
   assert.equal(entry.after_data.movimiento.date, date);
   assert.deepEqual(entry.after_data.movimiento.cuenta, { id: 2, name: 'Cuenta' });
-  assert.deepEqual(entry.changed_fields.sort(), ['date', 'description', 'movimiento', 'nroComprobante']);
+  assert.deepEqual(entry.changed_fields.sort(), ['description', 'movimiento.date', 'nroComprobante']);
   assert.ok(entry.timestamp instanceof Date);
 });
 
@@ -106,7 +106,7 @@ test('actualiza solo la fecha del movimiento y permite vaciar la descripción', 
   const { service, updates, entries } = setup(t);
   await service.update({ documentId: 'recibo', data: { date: '2026-02-01' }, user: { id: 17 } });
   assert.deepEqual(updates, [[MOVIMIENTO_UID, { date: '2026-02-01' }]]);
-  assert.deepEqual(entries[0].changed_fields, ['movimiento', 'date']);
+  assert.deepEqual(entries[0].changed_fields, ['movimiento.date']);
   await service.update({ documentId: 'recibo', data: { description: ' ' }, user: { id: 17 } });
   assert.deepEqual(updates[1], [RECIBO_UID, { description: null }]);
 });

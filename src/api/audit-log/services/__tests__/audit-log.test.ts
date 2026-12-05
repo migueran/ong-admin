@@ -2,6 +2,32 @@
  * Unit tests for audit-log service
  */
 
+const IGNORED_FIELDS = new Set(['updatedAt', 'publishedAt']);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function valuesDiffer(before: unknown, after: unknown): boolean {
+  return JSON.stringify(before) !== JSON.stringify(after);
+}
+
+function movimientoChanges(before: unknown, after: unknown): string[] {
+  if (!isRecord(before) || !isRecord(after)) {
+    return valuesDiffer(before, after) ? ['movimiento'] : [];
+  }
+
+  const changes: string[] = [];
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  for (const key of keys) {
+    if (IGNORED_FIELDS.has(key)) continue;
+    if (valuesDiffer(before[key], after[key])) {
+      changes.push(`movimiento.${key}`);
+    }
+  }
+  return changes;
+}
+
 // Helper function to compute changed fields (duplicated for testing)
 function computeChangedFields(beforeData: any, afterData: any): string[] {
   if (!beforeData || !afterData) {
@@ -12,10 +38,16 @@ function computeChangedFields(beforeData: any, afterData: any): string[] {
   const allKeys = new Set([...Object.keys(beforeData), ...Object.keys(afterData)]);
 
   for (const key of allKeys) {
+    if (IGNORED_FIELDS.has(key)) continue;
+
     const before = beforeData[key];
     const after = afterData[key];
+    if (key === 'movimiento') {
+      changedFields.push(...movimientoChanges(before, after));
+      continue;
+    }
 
-    if (JSON.stringify(before) !== JSON.stringify(after)) {
+    if (valuesDiffer(before, after)) {
       changedFields.push(key);
     }
   }
@@ -84,6 +116,44 @@ function testMultipleChanges() {
     console.error('✗ Test failed: Expected', expectedFields, 'got', changed);
     return false;
   }
+}
+
+function testIgnoresTimestampsAndExpandsMovimiento() {
+  const before = {
+    description: 'antes',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    publishedAt: null,
+    movimiento: {
+      date: '2026-01-01',
+      amount: 100,
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      publishedAt: null,
+    },
+  };
+  const after = {
+    description: 'antes',
+    updatedAt: '2026-02-01T00:00:00.000Z',
+    publishedAt: '2026-02-01T00:00:00.000Z',
+    movimiento: {
+      date: '2026-02-01',
+      amount: 150,
+      updatedAt: '2026-02-01T00:00:00.000Z',
+      publishedAt: '2026-02-01T00:00:00.000Z',
+    },
+  };
+  const changed = computeChangedFields(before, after);
+
+  if (
+    changed.length === 2 &&
+    changed.includes('movimiento.date') &&
+    changed.includes('movimiento.amount') &&
+    !changed.some((field) => field.includes('updatedAt') || field.includes('publishedAt'))
+  ) {
+    console.log('✓ Test passed: Timestamps omitted and movimiento properties expanded');
+    return true;
+  }
+  console.error('✗ Test failed: Expected movimiento.date and movimiento.amount, got', changed);
+  return false;
 }
 
 // Test: captureAuditLogError with missing movimiento_id
@@ -161,6 +231,7 @@ export function runAuditLogTests() {
     testDetectCuentaChange(),
     testNoChange(),
     testMultipleChanges(),
+    testIgnoresTimestampsAndExpandsMovimiento(),
     testErrorAuditMissingMovimiento(),
     testErrorAuditMissingUser(),
     testErrorAuditExceptionMessage(),

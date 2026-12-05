@@ -74,7 +74,7 @@ test('actualiza descripción, aportante y fecha del movimiento y registra snapsh
   assert.equal(entry.before_data.movimiento.date, '2026-01-01T03:00:00.000Z');
   assert.equal(entry.after_data.movimiento.date, date);
   assert.deepEqual(entry.after_data.movimiento.cuenta, { id: 2, name: 'Cuenta' });
-  assert.deepEqual(entry.changed_fields.sort(), ['aportante', 'date', 'description', 'movimiento']);
+  assert.deepEqual(entry.changed_fields.sort(), ['aportante', 'description', 'movimiento.date']);
   assert.ok(entry.timestamp instanceof Date);
 });
 
@@ -82,7 +82,7 @@ test('actualizar solo fecha audita el movimiento; vaciar campos opcionales guard
   const { service, updates, entries } = setup(t);
   await service.update({ documentId: 'esp', data: { date: '2026-02-01' }, user: { id: 20 } });
   assert.deepEqual(updates, [[MOVIMIENTO_UID, { date: '2026-02-01' }]]);
-  assert.deepEqual(entries[0].changed_fields, ['movimiento', 'date']);
+  assert.deepEqual(entries[0].changed_fields, ['movimiento.date']);
   await service.update({ documentId: 'esp', data: { aportante: ' ', description: null }, user: { id: 20 } });
   assert.deepEqual(updates[1], [ESPONTANEO_UID, { aportante: null, description: null }]);
 });

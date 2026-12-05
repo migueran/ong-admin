@@ -257,7 +257,7 @@ test('el cambio de fecha genera un registro real con snapshots del movimiento', 
   });
   assert.equal(entry.before_data.movimiento.date, '2026-01-01T03:00:00.000Z');
   assert.equal(entry.after_data.movimiento.date, '2026-02-01T03:00:00.000Z');
-  assert.deepEqual(entry.changed_fields, ['movimiento', 'date']);
+  assert.deepEqual(entry.changed_fields, ['movimiento.date']);
   assert.equal(entry.movimiento_id, 19);
   assert.equal(entry.user_id, 5);
 });

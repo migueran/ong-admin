@@ -103,6 +103,37 @@ test('captureAuditLogError propagates fallback persistence errors', async (t) =>
   );
 });
 
+test('changed_fields omits timestamps and names movimiento properties', async (t) => {
+  let created;
+  const strapi = {
+    contentType: (uid) => ({ kind: 'collectionType', uid }),
+    documents: () => ({
+      create: async (params) => {
+        created = params;
+        return { documentId: 'audit-doc' };
+      },
+    }),
+  };
+  setGlobalStrapi(t, strapi);
+
+  const before = {
+    description: 'antes',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    publishedAt: null,
+    movimiento: { date: '2026-01-01', amount: 100, updatedAt: '2026-01-01T00:00:00.000Z', publishedAt: null },
+  };
+  const after = {
+    description: 'después',
+    updatedAt: '2026-02-01T00:00:00.000Z',
+    publishedAt: '2026-02-01T00:00:00.000Z',
+    movimiento: { date: '2026-02-01', amount: 100, updatedAt: '2026-02-01T00:00:00.000Z', publishedAt: '2026-02-01T00:00:00.000Z' },
+  };
+  const service = auditServiceFactory({ strapi });
+  await service.captureAuditLogOrThrow(before, after, 18, 7);
+
+  assert.deepEqual(created.data.changed_fields, ['description', 'movimiento.date']);
+});
+
 test('captureAuditLog remains lenient for the existing movement services', async (t) => {
   const failure = new Error('audit persistence failed');
   const previousError = console.error;
