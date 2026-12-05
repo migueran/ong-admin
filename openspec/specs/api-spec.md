@@ -240,6 +240,7 @@ Todas las rutas protegidas requieren el encabezado:
   - `PUT /espontaneos/[id]`
     *   **Método:** `PUT`
     *   **Autenticación Requerida:** Sí
+    *   **Descripción:** acepta `data.description`, `data.aportante` y `data.date`; la fecha y el bloqueo pertenecen al movimiento asociado.
 
   - `DELETE /espontaneos/[id]`
     *   **Método:** `DELETE`

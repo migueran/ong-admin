@@ -181,3 +181,19 @@ test('actualizar envía PUT /<recurso>/<documentId> con el cuerpo envuelto en da
   assert.deepEqual(calls, [['/aportes/aporte-1', { data: { description: 'x' } }]]);
   assert.deepEqual(result, { documentId: 'aporte-1' });
 });
+
+test('actualizar espontáneo usa la ruta de edición de movimientos', async () => {
+  let call;
+  const apiModule = loadAdminApi({
+    put: async (url, body) => {
+      call = [url, body];
+      return { data: { data: { documentId: 'esp-1' } } };
+    },
+  });
+  await apiModule.useMovimientosApi('espontaneos').actualizar('esp-1', {
+    description: 'Donación', aportante: 'Ana', date: '2026-02-01',
+  });
+  assert.deepEqual(call, ['/espontaneos/esp-1', {
+    data: { description: 'Donación', aportante: 'Ana', date: '2026-02-01' },
+  }]);
+});

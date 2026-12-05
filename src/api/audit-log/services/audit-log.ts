@@ -24,6 +24,12 @@ function computeChangedFields(beforeData: any, afterData: any): string[] {
     }
   }
 
+  if (beforeData.movimiento && afterData.movimiento &&
+      JSON.stringify(beforeData.movimiento.date) !== JSON.stringify(afterData.movimiento.date) &&
+      !changedFields.includes('date')) {
+    changedFields.push('date');
+  }
+
   return changedFields;
 }
 

@@ -10,22 +10,24 @@ import { useListadoMovimientos } from '../components/useListadoMovimientos';
 type Campo = {
   key: string;
   label: string;
-  kind?: 'text' | 'multiline' | 'grupo';
+  kind?: 'text' | 'multiline';
   required?: boolean;
 };
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
+const fechaInput = (v?: string) => {
+  if (!v) return '';
+  const local = new Date(v);
+  if (Number.isNaN(local.getTime())) return '';
+  return `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, '0')}-${String(local.getDate()).padStart(2, '0')}`;
+};
 const money = (v: unknown) => `$ ${Number(v ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 const usuario = (u?: Doc) =>
   u ? [u.firstname, u.lastname].filter(Boolean).join(' ') || u.email || '-' : '-';
-const valor = (doc: Doc | null | undefined, c: Campo) =>
-  c.kind === 'grupo' ? doc?.grupo?.name : doc?.[c.key];
+const valor = (doc: Doc | null | undefined, c: Campo) => doc?.[c.key];
 
-// Página de espontáneos: forma consolidada sin componente wrapper
-// Mantiene todas las funcionalidades de alta, vista y cambio de cuenta
 const EspontaneosPage = () => {
-  const uid = UIDS.espontaneo;
   const recurso = 'espontaneos';
   const titulo = 'Espontaneos';
   const singular = 'Espontáneo';
@@ -35,7 +37,6 @@ const EspontaneosPage = () => {
   const movApi = useMovimientosApi(recurso);
   const { toggleNotification } = useNotification();
   const [page, setPage] = React.useState(1);
-  const [grupos, setGrupos] = React.useState<Doc[]>([]);
   const [cuentas, setCuentas] = React.useState<Doc[]>([]);
 
   const [editing, setEditing] = React.useState<Doc | 'nuevo' | null>(null);
@@ -52,18 +53,11 @@ const EspontaneosPage = () => {
   const [description, setDescription] = React.useState('');
   const [extra, setExtra] = React.useState<Record<string, string>>({});
 
-  const tieneGrupo = campos.some((c) => c.kind === 'grupo');
   const { rows, pageInfo, loading, load } = useListadoMovimientos(movApi, page, { cuenta: cuentaFiltro, desde, hasta });
 
   React.useEffect(() => {
-    Promise.all([
-      api.list(UIDS.cuenta, { pageSize: 200, sort: 'name:ASC' }),
-      tieneGrupo ? api.list(UIDS.grupo, { pageSize: 200, sort: 'name:ASC' }) : Promise.resolve(null),
-    ])
-      .then(([c, g]) => {
-        setCuentas(c.results);
-        if (g) setGrupos(g.results);
-      })
+    api.list(UIDS.cuenta, { pageSize: 200, sort: 'name:ASC' })
+      .then((c) => setCuentas(c.results))
       .catch((e) => toggleNotification({ type: 'danger', message: errMsg(e) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -81,11 +75,17 @@ const EspontaneosPage = () => {
     setDescription('');
     setExtra({});
     setCuenta(doc === 'nuevo' ? '' : doc.movimiento?.cuenta?.documentId ?? '');
+    if (doc !== 'nuevo') {
+      setDate(fechaInput(doc.movimiento?.date));
+      setDescription(doc.description ?? '');
+      setExtra({ aportante: doc.aportante ?? '' });
+    }
   };
 
   const save = async () => {
     if (editing && editing !== 'nuevo' && editing.movimiento?.bloqueado) return;
-    if (!cuenta) return setError('Elegí una cuenta');
+    if (editing === 'nuevo' && !cuenta) return setError('Elegí una cuenta');
+    if (!date) return setError('La fecha es obligatoria');
     setSaving(true);
     setError(null);
     try {
@@ -103,9 +103,13 @@ const EspontaneosPage = () => {
         };
         for (const c of campos) body[c.key] = extra[c.key]?.trim() || null;
         await movApi.registrar(body);
-      } else if (editing && cuenta !== editing.movimiento?.cuenta?.documentId) {
-        await api.update(uid, editing.documentId, { 
-          movimiento: { ...editing.movimiento, cuenta } 
+      } else if (editing) {
+        await movApi.actualizar(editing.documentId, {
+          description: description.trim() || null,
+          aportante: extra.aportante?.trim() || null,
+          ...(date !== fechaInput(editing.movimiento?.date)
+            ? { date: new Date(`${date}T00:00:00`).toISOString() }
+            : {}),
         });
       }
       toggleNotification({ type: 'success', message: `${singular} guardado` });
@@ -158,12 +162,12 @@ const EspontaneosPage = () => {
         ) : (
           <>
             <DataTable
-              headers={['Fecha', ...campos.filter((c) => c.kind !== 'multiline').map((c) => c.label), 'Cuenta', 'Monto', 'Usuario', 'Bloqueado']}
+              headers={['Fecha', ...campos.map((c) => c.label), 'Cuenta', 'Monto', 'Usuario', 'Bloqueado']}
               rows={rows.map((doc) => ({
                 doc,
                 cells: [
                   fecha(doc.movimiento?.date),
-                  ...campos.filter((c) => c.kind !== 'multiline').map((c) => valor(doc, c) ?? '-'),
+                  ...campos.map((c) => valor(doc, c) ?? '-'),
                   doc.movimiento?.cuenta?.name ?? '-',
                   money(doc.movimiento?.amount),
                   usuario(doc.movimiento?.user),
@@ -183,7 +187,7 @@ const EspontaneosPage = () => {
 
       <FormModal
         open={editing !== null}
-        title={esNuevo ? `Nuevo ${singular.toLowerCase()}` : `Editar ${singular.toLowerCase()} (solo cuenta)`}
+        title={esNuevo ? `Nuevo ${singular.toLowerCase()}` : `Editar ${singular.toLowerCase()}`}
         saving={saving}
         disabled={bloqueado}
         error={error}
@@ -193,17 +197,7 @@ const EspontaneosPage = () => {
         {bloqueado && <Alert variant="warning">Este espontáneo está bloqueado y no puede modificarse.</Alert>}
         {esNuevo ? (
           <>
-            {campos.map((c) =>
-              c.kind === 'grupo' ? (
-                <Select
-                  key={c.key}
-                  label={c.label}
-                  required={c.required}
-                  value={extra[c.key] ?? ''}
-                  onChange={(v) => setExtra((x) => ({ ...x, [c.key]: v }))}
-                  options={grupos.map((g) => ({ value: g.documentId, label: g.name }))}
-                />
-              ) : (
+            {campos.map((c) => (
                 <TextMultiline
                   key={c.key}
                   label={c.label}
@@ -211,8 +205,7 @@ const EspontaneosPage = () => {
                   value={extra[c.key] ?? ''}
                   onChange={(v) => setExtra((x) => ({ ...x, [c.key]: v }))}
                 />
-              )
-            )}
+              ))}
             <Select
               label="Cuenta"
               required
@@ -227,19 +220,14 @@ const EspontaneosPage = () => {
         ) : (
           editing && (
             <>
+              <DateInput date={date} setDate={setDate} required disabled={bloqueado} />
+              <TextMultiline label="Aportante" disabled={bloqueado} value={extra.aportante ?? ''} onChange={(v) => setExtra((x) => ({ ...x, aportante: v }))} />
+              <TextMultiline label="Descripción" disabled={bloqueado} value={description} onChange={setDescription} />
               {datos(editing)
-                .filter(([k]) => k !== 'Cuenta')
+                .filter(([k]) => !['Fecha', 'Aportante', 'Descripción'].includes(k))
                 .map(([k, v]) => (
                   <Text key={k} label={k} disabled value={String(v ?? '-')} onChange={() => undefined} />
                 ))}
-              <Select
-                label="Cuenta"
-                required
-                value={cuenta}
-                onChange={setCuenta}
-                disabled={bloqueado}
-                options={cuentas.map((c) => ({ value: c.documentId, label: c.name }))}
-              />
             </>
           )
         )}

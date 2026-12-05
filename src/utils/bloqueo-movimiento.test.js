@@ -2,6 +2,17 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const app = require('../../dist/src/index.js').default;
 
+test('la ruta administrativa de edición de espontáneos requiere autenticación', () => {
+  let routes;
+  app.register({ strapi: {
+    server: { routes: (config) => { routes = config.routes; } },
+    documents: { use: () => {} },
+  } });
+  const route = routes.find((r) => r.method === 'PUT' && r.path === '/espontaneos/:documentId');
+  assert.equal(route.handler, 'espontaneo.update');
+  assert.deepEqual(route.config.policies, ['admin::isAuthenticatedAdmin']);
+});
+
 function middlewareFor(existing) {
   let middleware;
   const strapi = {

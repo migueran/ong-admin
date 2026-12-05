@@ -1,7 +1,7 @@
 # pages/ingreso/espontaneos-form Specification
 
 ## Purpose
-Provides a form for recording and managing spontaneous donations (espontáneos), allowing users to create donation records with optional donor information, assign them to accounts, and modify account assignments after creation.
+Provides a form for recording and managing spontaneous donations (espontáneos), allowing users to create donation records with optional donor information and edit their details.
 
 ## Requirements
 
@@ -44,16 +44,16 @@ The system SHALL allow users to create a new spontaneous donation record by ente
 - **WHEN** user creates a donation without filling the description field
 - **THEN** system saves the donation with description as null
 
-### Requirement: Edit donation (account reassignment only)
-The system SHALL allow users to edit an existing donation to change only its assigned account. All other fields SHALL be displayed as read-only. The account change SHALL update the movimiento.cuenta relationship.
+### Requirement: Edit donation
+The system SHALL allow users to edit description, aportante and the associated movimiento's date when the movement is unlocked. Account, amount, balance and user SHALL remain read-only. Editing SHALL NOT create groups.
 
-#### Scenario: User reassigns donation to different account
-- **WHEN** user clicks edit on an existing donation and selects a different account
-- **THEN** system updates the account assignment and displays success notification
+#### Scenario: User edits an unlocked donation
+- **WHEN** user changes the description, donor or date
+- **THEN** the system updates the donation and movement as appropriate, creates an audit log and displays a success notification
 
 #### Scenario: User views read-only donation fields
 - **WHEN** user opens edit modal for a donation
-- **THEN** system displays fecha, aportante, descripción, monto, saldo, usuario, and bloqueado as disabled read-only fields
+- **THEN** system displays cuenta, monto, saldo, usuario, and bloqueado as disabled read-only fields
 
 ### Requirement: View donation details
 The system SHALL allow users to view complete details of a donation without editing capability. The view SHALL display all fields including date, donor name, description, account, amount, balance, user, and blocked status.
