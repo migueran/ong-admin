@@ -4,6 +4,13 @@ import {
   Field,
 } from '@strapi/design-system';
 
+export const fechaInput = (v?: string) => {
+  if (!v) return '';
+  const local = new Date(v);
+  if (Number.isNaN(local.getTime())) return '';
+  return `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, '0')}-${String(local.getDate()).padStart(2, '0')}`;
+};
+
 export const DateInput = ({
   date,
   setDate,

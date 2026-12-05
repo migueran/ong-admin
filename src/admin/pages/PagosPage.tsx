@@ -6,6 +6,7 @@ import { NUEVO, TODAS, UIDS, errMsg, useApi, usePagosApi } from '../api';
 import type { Doc } from '../api';
 import { AmountInput, ConfirmDelete, DataTable, DateInput, FormModal, Pager, Select, Text, TextMultiline, ViewModal } from '../components';
 import { useListadoMovimientos } from '../components/useListadoMovimientos';
+import { fechaInput } from '../components/Date';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
@@ -71,13 +72,19 @@ const PagosPage = () => {
     setNroComprobante('');
     setDescription('');
     setCuenta(doc === 'nuevo' ? '' : doc.movimiento?.cuenta?.documentId ?? '');
+    if (doc !== 'nuevo') {
+      setProveedor(doc.proveedor?.documentId ?? '');
+      setDate(fechaInput(doc.movimiento?.date));
+      setNroComprobante(doc.nroComprobante ?? '');
+      setDescription(doc.description ?? '');
+    }
   };
 
   const setProv = (campo: keyof ProveedorNuevo) => (v: string) => setNuevoProv((p) => ({ ...p, [campo]: v }));
 
   const save = async () => {
     if (editing && editing !== 'nuevo' && editing.movimiento?.bloqueado) return;
-    if (!cuenta) return setError('Elegí una cuenta');
+    if (editing === 'nuevo' && !cuenta) return setError('Elegí una cuenta');
     setSaving(true);
     setError(null);
     try {
@@ -102,9 +109,17 @@ const PagosPage = () => {
         await pagosApi.registrar(body);
         const nuevos = await api.list(UIDS.proveedor, { pageSize: 200, sort: 'name:ASC' });
         setProveedores(nuevos.results);
-      } else if (editing && cuenta !== editing.movimiento?.cuenta?.documentId) {
-        await api.update(UIDS.pago, editing.documentId, { 
-          movimiento: { ...editing.movimiento, cuenta } 
+      } else if (editing) {
+        if (!proveedor || proveedor === NUEVO) throw new Error('Elegí un proveedor existente');
+        if (!nroComprobante.trim()) throw new Error('El nro de comprobante es obligatorio');
+        if (!date) throw new Error('La fecha es obligatoria');
+        await pagosApi.actualizar(editing.documentId, {
+          proveedor,
+          nroComprobante: nroComprobante.trim(),
+          description: description.trim() || null,
+          ...(date !== fechaInput(editing.movimiento?.date)
+            ? { date: new Date(`${date}T00:00:00`).toISOString() }
+            : {}),
         });
       }
       toggleNotification({ type: 'success', message: 'Pago guardado' });
@@ -134,6 +149,11 @@ const PagosPage = () => {
   const cuentaOptions = cuentas.map((c) => ({ value: c.documentId, label: c.name }));
   const esNuevo = editing === 'nuevo';
   const bloqueado = !!editing && editing !== 'nuevo' && !!editing.movimiento?.bloqueado;
+  const proveedorActual = editing && editing !== 'nuevo' ? editing.proveedor : null;
+  const proveedorOptions = proveedores.map((p) => ({ value: p.documentId, label: p.name }));
+  if (proveedorActual?.documentId && !proveedorOptions.some((p) => p.value === proveedorActual.documentId)) {
+    proveedorOptions.push({ value: proveedorActual.documentId, label: proveedorActual.name });
+  }
 
   return (
     <Page.Main>
@@ -190,7 +210,7 @@ const PagosPage = () => {
 
       <FormModal
         open={editing !== null}
-        title={esNuevo ? 'Nuevo pago' : 'Editar pago (solo cuenta)'}
+        title={esNuevo ? 'Nuevo pago' : 'Editar pago'}
         saving={saving}
         disabled={bloqueado}
         error={error}
@@ -223,9 +243,9 @@ const PagosPage = () => {
             )}
           </>
         )}
-        <Select label="Cuenta" required value={cuenta} onChange={setCuenta} options={cuentaOptions} disabled={bloqueado} />
         {esNuevo ? (
           <>
+            <Select label="Cuenta" required value={cuenta} onChange={setCuenta} options={cuentaOptions} />
             <AmountInput amount={amount} onChange={setAmount} required />
             <DateInput date={date} setDate={setDate} required/>
             <Text label="Nro de comprobante" required value={nroComprobante} onChange={setNroComprobante} />
@@ -234,12 +254,17 @@ const PagosPage = () => {
           </>
         ) : (
           editing && (
-            <Text
-              label="Saldo"
-              disabled
-              value={money(editing.movimiento?.saldo)}
-              onChange={() => undefined}
-            />
+            <>
+              <Select label="Proveedor" required value={proveedor} onChange={setProveedor} disabled={bloqueado}
+                options={proveedorOptions} />
+              <DateInput date={date} setDate={setDate} required disabled={bloqueado} />
+              <Text label="Nro de comprobante" required value={nroComprobante} onChange={setNroComprobante} disabled={bloqueado} />
+              <TextMultiline label="Descripción" value={description} onChange={setDescription} disabled={bloqueado} />
+              <Text label="Cuenta" disabled value={editing.movimiento?.cuenta?.name ?? '-'} onChange={() => undefined} />
+              <Text label="Monto" disabled value={money(editing.movimiento?.amount)} onChange={() => undefined} />
+              <Text label="Saldo" disabled value={money(editing.movimiento?.saldo)} onChange={() => undefined} />
+              <Text label="Usuario" disabled value={usuario(editing.movimiento?.user)} onChange={() => undefined} />
+            </>
           )
         )}
       </FormModal>

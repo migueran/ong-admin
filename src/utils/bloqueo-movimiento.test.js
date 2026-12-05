@@ -13,6 +13,17 @@ test('la ruta administrativa de edición de espontáneos requiere autenticación
   assert.deepEqual(route.config.policies, ['admin::isAuthenticatedAdmin']);
 });
 
+test('la ruta administrativa de edición de pagos requiere autenticación', () => {
+  let routes;
+  app.register({ strapi: {
+    server: { routes: (config) => { routes = config.routes; } },
+    documents: { use: () => {} },
+  } });
+  const route = routes.find((r) => r.method === 'PUT' && r.path === '/pagos/:documentId');
+  assert.equal(route.handler, 'pago.update');
+  assert.deepEqual(route.config.policies, ['admin::isAuthenticatedAdmin']);
+});
+
 function middlewareFor(existing) {
   let middleware;
   const strapi = {
@@ -104,4 +115,17 @@ test('un proveedor no hereda ni puede modificar el antiguo bloqueo', async () =>
     uid: 'api::proveedor.proveedor', action: 'update',
     params: { documentId: 'prov', data: { bloqueado: true } },
   }, () => 'ok'), /balances/);
+});
+
+test('el middleware admite proveedor y comprobante de un pago desbloqueado, pero no campos ajenos', async () => {
+  const editable = middlewareFor({ movimiento: { bloqueado: false } });
+  assert.equal(await editable({
+    uid: 'api::pago.pago', action: 'update',
+    params: { documentId: 'pago', data: { proveedor: 'prov', nroComprobante: 'F1', description: 'Pago' } },
+  }, () => 'ok'), 'ok');
+  for (const data of [{ proveedorNuevo: { name: 'Nuevo' } }, { movimiento: 'otro' }, { nro_comprobante: 'F2' }]) {
+    await assert.rejects(editable({
+      uid: 'api::pago.pago', action: 'update', params: { documentId: 'pago', data },
+    }, () => 'ok'), /Solo se puede modificar/);
+  }
 });

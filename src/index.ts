@@ -103,9 +103,11 @@ export default {
         const editableFields =
           uid === APORTE
             ? ['description', 'grupo']
-            : uid !== PROVEEDOR
-              ? ['description', 'nro_comprobante', 'aportante', 'monto']
-              : null;
+            : uid === PAGO
+              ? ['description', 'proveedor', 'nroComprobante']
+              : uid !== PROVEEDOR
+                ? ['description', 'nro_comprobante', 'aportante', 'monto']
+                : null;
         assertEditable(params.data, editableFields);
         return next();
       }

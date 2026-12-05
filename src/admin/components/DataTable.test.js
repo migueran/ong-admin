@@ -15,6 +15,7 @@ function loadComponent(file, modules, react = React) {
   new Function('require', 'module', 'exports', code)(
     (name) => {
       if (name === 'react') return react;
+      if (name === '../components/Date') return loadComponent(path.join(__dirname, 'Date.tsx'), { '@strapi/design-system': designSystem }, react);
       if (name in modules) return modules[name];
       throw new Error(`Unexpected import: ${name}`);
     },
@@ -94,7 +95,7 @@ test('recibos, pagos y espontáneos muestran el bloqueo del movimiento y protege
           if (name === 'DataTable') return (props) => { table = props; return null; };
           if (name === 'FormModal') return (props) => { modal = props; return React.createElement('div', null, props.children); };
           if (name === 'Select') return (props) => { if (props.label === 'Cuenta' && props.required) account = props; return null; };
-          if (name === 'Text' && file === 'EspontaneosPage') return (props) => { if (props.label === 'Cuenta') account = props; return null; };
+          if (name === 'Text' && file !== 'RecibosPage') return (props) => { if (props.label === 'Cuenta') account = props; return null; };
           return passthrough;
         },
       });
@@ -121,7 +122,7 @@ test('recibos, pagos y espontáneos muestran el bloqueo del movimiento y protege
       assert.equal(table.showLockStatus, true, file);
       assert.equal(table.onToggleLock, undefined, file);
       assert.equal(modal.disabled, blocked, file);
-      assert.equal(account.disabled, file === 'EspontaneosPage' ? true : blocked, file);
+      assert.equal(account.disabled, file === 'RecibosPage' ? blocked : true, file);
       assert.equal(alert, blocked, file);
     }
   }
@@ -285,6 +286,101 @@ test('el formulario de espontáneo bloqueado deshabilita todos sus campos editab
   assert.equal(modal.disabled, true);
   assert.ok(fields.length >= 3);
   assert.ok(fields.every((field) => field.disabled));
+});
+
+test('edición de pago usa la fecha del movimiento y proveedores existentes, y respeta el bloqueo', async () => {
+  const previousTZ = process.env.TZ;
+  process.env.TZ = 'America/Argentina/Buenos_Aires';
+  try {
+    for (const [blocked, date, expectedDate] of [
+      [false, '2026-02-01', undefined],
+      [false, '2026-02-03', '2026-02-03T03:00:00.000Z'],
+      [true, '2026-02-03', '2026-02-03T03:00:00.000Z'],
+    ]) {
+      const doc = {
+        documentId: 'pago', date: '2024-01-01T03:00:00.000Z', bloqueado: !blocked,
+        proveedor: { documentId: 'prov', name: 'Proveedor' }, nroComprobante: 'F1', description: 'antes',
+        movimiento: { date: '2026-02-02T02:30:00.000Z', bloqueado: blocked, cuenta: { name: 'Cuenta' } },
+      };
+      let index = 0;
+      const setters = [];
+      const fields = [];
+      let modal;
+      let table;
+      let request;
+      let alert = false;
+      const fakeReact = {
+        ...React, useEffect: () => {},
+        useState: (initial) => {
+          const current = index++;
+          const values = {
+            1: [], 3: doc, 8: 'prov',
+            15: date, 16: ' F2 ', 17: ' nuevo ',
+          };
+          return [current in values ? values[current] : initial, (value) => { setters[current] = value; }];
+        },
+      };
+      const components = new Proxy({}, {
+        get: (_, name) => {
+          if (name === 'DataTable') return (props) => { table = props; return null; };
+          if (name === 'FormModal') return (props) => { modal = props; return React.createElement('div', null, props.children); };
+          if (['DateInput', 'TextMultiline', 'Text', 'Select'].includes(name)) return (props) => {
+            if (!['Desde', 'Hasta'].includes(props.label) && !(name === 'Select' && props.label === 'Cuenta')) {
+              fields.push([name, props]);
+            }
+            return null;
+          };
+          return passthrough;
+        },
+      });
+      const page = loadComponent(path.join(__dirname, '../pages/PagosPage.tsx'), {
+        '@strapi/design-system': {
+          ...designSystem, Button: passthrough,
+          Alert: ({ children }) => { alert = String(children).includes('bloqueado'); return null; },
+        },
+        '@strapi/icons': icons,
+        '@strapi/strapi/admin': {
+          Layouts: { Header: passthrough, Content: passthrough }, Page: { Main: passthrough, Loading: passthrough },
+          useNotification: () => ({ toggleNotification: () => {} }),
+        },
+        '../api': {
+          NUEVO: '__nuevo__', UIDS: {}, useApi: () => ({}),
+          usePagosApi: () => ({ actualizar: async (...args) => { request = args; } }),
+        },
+        '../components': components,
+        '../components/useListadoMovimientos': {
+          useListadoMovimientos: () => ({ rows: [doc], pageInfo: {}, loading: false, load: async () => {} }),
+        },
+      }, fakeReact).default;
+      renderToStaticMarkup(page());
+      table.onEdit(doc);
+      assert.equal(setters[8], 'prov');
+      assert.equal(setters[15], '2026-02-01');
+      assert.equal(setters[16], 'F1');
+      assert.equal(setters[17], 'antes');
+      assert.equal(table.rows[0].cells[0], new Date(doc.movimiento.date).toLocaleDateString('es-AR'));
+      assert.equal(table.getLockStatus(doc), blocked);
+      assert.equal(modal.disabled, blocked);
+      assert.equal(alert, blocked);
+      const provider = fields.find(([name, p]) => name === 'Select' && p.label === 'Proveedor')[1];
+      assert.deepEqual(provider.options, [{ value: 'prov', label: 'Proveedor' }]);
+      assert.equal(provider.disabled, blocked);
+      assert.equal(fields.find(([name, p]) => name === 'Text' && p.label === 'Cuenta')[1].disabled, true);
+      if (blocked) assert.ok(fields.every(([, p]) => p.disabled));
+      await modal.onSubmit();
+      if (blocked) {
+        assert.equal(request, undefined);
+      } else {
+        assert.deepEqual(request, ['pago', {
+          proveedor: 'prov', nroComprobante: 'F2', description: 'nuevo',
+          ...(expectedDate ? { date: expectedDate } : {}),
+        }]);
+      }
+    }
+  } finally {
+    if (previousTZ === undefined) delete process.env.TZ;
+    else process.env.TZ = previousTZ;
+  }
 });
 
 test('el modal de aporte usa el bloqueo del movimiento para deshabilitar todos los campos', () => {

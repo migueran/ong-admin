@@ -6,6 +6,7 @@ import { TODAS, UIDS, errMsg, useApi, useMovimientosApi } from '../api';
 import type { Doc } from '../api';
 import { AmountInput, DateInput, DataTable, FormModal, Pager, Select, ViewModal, Text, TextMultiline } from '../components';
 import { useListadoMovimientos } from '../components/useListadoMovimientos';
+import { fechaInput } from '../components/Date';
 
 type Campo = {
   key: string;
@@ -16,12 +17,6 @@ type Campo = {
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
-const fechaInput = (v?: string) => {
-  if (!v) return '';
-  const local = new Date(v);
-  if (Number.isNaN(local.getTime())) return '';
-  return `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, '0')}-${String(local.getDate()).padStart(2, '0')}`;
-};
 const money = (v: unknown) => `$ ${Number(v ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 const usuario = (u?: Doc) =>
   u ? [u.firstname, u.lastname].filter(Boolean).join(' ') || u.email || '-' : '-';

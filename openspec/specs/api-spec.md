@@ -295,6 +295,7 @@ Todas las rutas protegidas requieren el encabezado:
   - `PUT /pagos/[id]`
     *   **Método:** `PUT`
     *   **Autenticación Requerida:** Sí
+    *   **Descripción:** acepta `data.description`, `data.proveedor`, `data.nroComprobante` y `data.date`. El proveedor debe existir; la fecha y el bloqueo pertenecen al movimiento asociado. Rechaza cambios si el movimiento está bloqueado y registra la actualización en auditoría.
 
   - `DELETE /pagos/[id]`
     *   **Método:** `DELETE`

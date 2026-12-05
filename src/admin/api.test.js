@@ -190,10 +190,24 @@ test('actualizar espontáneo usa la ruta de edición de movimientos', async () =
       return { data: { data: { documentId: 'esp-1' } } };
     },
   });
+
   await apiModule.useMovimientosApi('espontaneos').actualizar('esp-1', {
     description: 'Donación', aportante: 'Ana', date: '2026-02-01',
   });
   assert.deepEqual(call, ['/espontaneos/esp-1', {
     data: { description: 'Donación', aportante: 'Ana', date: '2026-02-01' },
   }]);
+});
+
+test('actualizar pago envía PUT /pagos/<documentId>', async () => {
+  let call;
+  const apiModule = loadAdminApi({
+    put: async (url, body) => {
+      call = [url, body];
+      return { data: { data: { documentId: 'pago-1' } } };
+    },
+  });
+  const data = { proveedor: 'prov', nroComprobante: 'F2', date: '2026-02-01', description: 'Pago' };
+  await apiModule.usePagosApi().actualizar('pago-1', data);
+  assert.deepEqual(call, ['/pagos/pago-1', { data }]);
 });

@@ -2,10 +2,12 @@ import { factories } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
 import type { FiltrosListado } from '../../../utils/filtros-listado';
 import {
+  assertEditable,
   assertSinDetalle,
   assertTipo,
   getMovimiento,
   listadoDetalle,
+  MOVIMIENTO,
   refWhere,
   registrarDetalle,
   texto,
@@ -15,6 +17,11 @@ const { ValidationError } = errors;
 const PAGO = 'api::pago.pago';
 const PROVEEDOR = 'api::proveedor.proveedor';
 const POPULATE = ['proveedor', 'movimiento'];
+const POPULATE_AUDIT = {
+  proveedor: true,
+  movimiento: { populate: { cuenta: true, user: { fields: ['id', 'firstname', 'lastname', 'email'] as ('id' | 'firstname' | 'lastname' | 'email')[] } } },
+};
+const EDITABLES = ['description', 'proveedor', 'date', 'nroComprobante'];
 
 export default factories.createCoreService(PAGO, () => ({
   async create(params: any) {
@@ -67,62 +74,67 @@ export default factories.createCoreService(PAGO, () => ({
     });
   },
 
-  /**
-   * Update a Pago and capture audit log
-   * @param params - Update params including documentId and data
-   * @returns Updated entity
-   */
   async update(params: any = {}) {
-    try {
-      // Get user from params (passed by controller)
-      const user = params.user || {};
-      const documentId = params.documentId;
-      const updateData = params.data || {};
-      
-      if (!documentId) {
-        throw new Error('documentId is required');
-      }
+    const documentId = params.documentId;
+    const data = params.data ?? {};
+    if (!documentId) throw new ValidationError('documentId es requerido');
+    if (!params.user?.id) throw new ValidationError('Usuario no autenticado');
+    if (typeof data !== 'object' || Array.isArray(data)) throw new ValidationError('Los datos son inválidos');
+    assertEditable(data, EDITABLES);
+    if ('description' in data && data.description !== null && typeof data.description !== 'string') {
+      throw new ValidationError('description debe ser texto');
+    }
+    if ('nroComprobante' in data && !texto(data.nroComprobante)) {
+      throw new ValidationError('nroComprobante es obligatorio');
+    }
+    if ('date' in data && (typeof data.date !== 'string' || Number.isNaN(Date.parse(data.date)))) {
+      throw new ValidationError('date es obligatoria');
+    }
 
-      // 1. Fetch before state
+    return strapi.db.transaction(async () => {
       const beforeData = await strapi.documents(PAGO).findOne({
         documentId,
-        populate: POPULATE as any,
+        populate: POPULATE_AUDIT,
       });
-
-      // 2. Perform update using strapi.documents API
-      const result = await strapi.documents(PAGO).update({
-        documentId,
-        data: updateData,
-        populate: POPULATE as any,
-      });
-
-      // 3. Fetch after state
-      const afterData = await strapi.documents(PAGO).findOne({
-        documentId,
-        populate: POPULATE as any,
-      });
-
-      // 4. Capture audit log
-      const movimientoData = (beforeData as any)?.movimiento;
-      if (movimientoData && user?.id) {
-        // The movimiento is populated, so we should have its ID
-        // Strapi's populate returns the full object with id field
-        const movimientoId = (movimientoData as any)?.id;
-        
-        if (movimientoId) {
-          await strapi.service('api::audit-log.audit-log').captureAuditLog(
-            beforeData,
-            afterData,
-            movimientoId,
-            user.id
-          );
-        }
+      if (!beforeData) throw new ValidationError('El pago no existe');
+      const movimiento = 'movimiento' in beforeData && typeof beforeData.movimiento === 'object'
+        ? beforeData.movimiento : null;
+      if (!movimiento || !('id' in movimiento) || typeof movimiento.id !== 'number' ||
+          !('documentId' in movimiento) || typeof movimiento.documentId !== 'string' || !movimiento.documentId) {
+        throw new ValidationError('El pago no tiene movimiento');
+      }
+      if ('bloqueado' in movimiento && movimiento.bloqueado === true) {
+        throw new ValidationError('El registro está bloqueado y no puede modificarse');
       }
 
-      return result;
-    } catch (error) {
-      console.error('Error updating Pago or capturing audit log:', error);
-      throw error;
-    }
+      const detalle: { description?: string | null; nroComprobante?: string; proveedor?: string } = {};
+      if ('description' in data) detalle.description = texto(data.description) ?? null;
+      if ('nroComprobante' in data) detalle.nroComprobante = texto(data.nroComprobante);
+      if ('proveedor' in data) {
+        const where = refWhere(data.proveedor);
+        if (!where) throw new ValidationError('proveedor es obligatorio');
+        const proveedor = await strapi.db.query(PROVEEDOR).findOne({ where });
+        if (!proveedor) throw new ValidationError('proveedor no existe');
+        detalle.proveedor = proveedor.documentId;
+      }
+      if ('date' in data) {
+        await strapi.documents(MOVIMIENTO).update({ documentId: movimiento.documentId, data: { date: data.date } });
+      }
+      if (Object.keys(detalle).length) {
+        // Strapi accepts null for optional text fields, although its input type omits it.
+        await strapi.documents(PAGO).update({
+          documentId,
+          data: detalle as { description?: string; nroComprobante?: string; proveedor?: string },
+        });
+      }
+      const afterData = await strapi.documents(PAGO).findOne({
+        documentId,
+        populate: POPULATE_AUDIT,
+      });
+      await strapi.service('api::audit-log.audit-log').captureAuditLogOrThrow(
+        beforeData, afterData, movimiento.id, params.user.id
+      );
+      return afterData;
+    });
   },
 }));

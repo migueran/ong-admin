@@ -1,98 +1,158 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const pagoServiceFactory = require('../../../../../dist/src/api/pago/services/pago.js').default;
+const pagoFactory = require('../../../../../dist/src/api/pago/services/pago.js').default;
+const auditFactory = require('../../../../../dist/src/api/audit-log/services/audit-log.js').default;
+const { setGlobalStrapi, PAGO_UID, MOVIMIENTO_UID, PROVEEDOR_UID } = require('./harness.js');
 
-const { setGlobalStrapi, PAGO_UID, POPULATE } = require('./harness.js');
-
-test('update actualiza el pago y captura auditoría del movimiento', async (t) => {
-  const before = { documentId: 'pago-doc', movimiento: { id: 31 } };
-  const after = { documentId: 'pago-doc', movimiento: { id: 31 }, description: 'Actualizado' };
-  const result = { documentId: 'pago-doc', description: 'Actualizado' };
-  const documentCalls = [];
-  let auditCall;
-  let findOneCall = 0;
+function setup(t, options = {}) {
+  const providers = {
+    viejo: { id: 8, documentId: 'viejo', name: 'Anterior' },
+    nuevo: { id: 9, documentId: 'nuevo', name: 'Actual' },
+  };
+  let detail = { documentId: 'pago', nroComprobante: 'F1', description: 'antes', proveedor: providers.viejo };
+  let movement = {
+    id: 31, documentId: 'mov', date: '2026-01-01T03:00:00.000Z',
+    bloqueado: options.blocked ?? false, amount: 100, type: 'DEBE', currency: 'ARS',
+    cuenta: { id: 2, name: 'Cuenta' }, user: { id: 9, firstname: 'Admin' },
+  };
+  const updates = [];
+  const entries = [];
   const strapi = {
+    contentType: (uid) => ({ kind: 'collectionType', uid }),
+    db: {
+      transaction: async (fn) => {
+        const oldDetail = structuredClone(detail);
+        const oldMovement = structuredClone(movement);
+        try { return await fn(); } catch (error) {
+          detail = oldDetail;
+          movement = oldMovement;
+          throw error;
+        }
+      },
+      query: (uid) => {
+        assert.equal(uid, PROVEEDOR_UID);
+        return { findOne: async ({ where }) => Object.values(providers).find((p) =>
+          where.documentId ? p.documentId === where.documentId : p.id === where.id) ?? null };
+      },
+    },
     documents: (uid) => {
-      assert.equal(uid, PAGO_UID);
-      return {
-        findOne: async (params) => {
-          documentCalls.push({ method: 'findOne', params });
-          findOneCall += 1;
-          return findOneCall === 1 ? before : after;
+      if (uid === PAGO_UID) return {
+        findOne: async ({ populate }) => {
+          assert.equal(populate.proveedor, true);
+          assert.equal(populate.movimiento.populate.cuenta, true);
+          return options.missing ? null : structuredClone({ ...detail, movimiento: options.noMovement ? null : movement });
         },
-        update: async (params) => {
-          documentCalls.push({ method: 'update', params });
-          return result;
-        },
-      };
-    },
-    service: (uid) => {
-      assert.equal(uid, 'api::audit-log.audit-log');
-      return {
-        captureAuditLog: async (...args) => {
-          auditCall = args;
+        update: async ({ data }) => {
+          updates.push([uid, data]);
+          detail = { ...detail, ...data, proveedor: data.proveedor ? providers[data.proveedor] : detail.proveedor };
         },
       };
+      if (uid === MOVIMIENTO_UID) return {
+        update: async ({ documentId, data }) => {
+          assert.equal(documentId, 'mov');
+          updates.push([uid, data]);
+          movement = { ...movement, ...data };
+        },
+      };
+      if (uid === 'api::audit-log.audit-log') return {
+        create: async ({ data }) => {
+          if (options.auditFailure) throw options.auditFailure;
+          entries.push(data);
+          return data;
+        },
+      };
+      throw new Error(`Unexpected UID: ${uid}`);
     },
+    service: () => auditFactory({ strapi }),
   };
   setGlobalStrapi(t, strapi);
+  return { service: pagoFactory({ strapi }), updates, entries, state: () => ({ detail, movement }) };
+}
 
-  const service = pagoServiceFactory({ strapi });
-  const actual = await service.update({
-    documentId: 'pago-doc',
-    data: { description: 'Actualizado' },
+test('actualiza los campos permitidos y audita snapshots completos de pago y movimiento', async (t) => {
+  const { service, updates, entries } = setup(t);
+  const date = '2026-02-01T03:00:00.000Z';
+  const result = await service.update({
+    documentId: 'pago',
+    data: { description: ' nuevo ', proveedor: 'nuevo', nroComprobante: ' F2 ', date },
     user: { id: 17 },
   });
-
-  assert.equal(actual, result);
-  assert.deepEqual(documentCalls, [
-    { method: 'findOne', params: { documentId: 'pago-doc', populate: POPULATE } },
-    { method: 'update', params: { documentId: 'pago-doc', data: { description: 'Actualizado' }, populate: POPULATE } },
-    { method: 'findOne', params: { documentId: 'pago-doc', populate: POPULATE } },
+  assert.deepEqual(updates, [
+    [MOVIMIENTO_UID, { date }],
+    [PAGO_UID, { description: 'nuevo', proveedor: 'nuevo', nroComprobante: 'F2' }],
   ]);
-  assert.deepEqual(auditCall, [before, after, 31, 17]);
+  assert.equal(result.movimiento.date, date);
+  assert.equal(result.proveedor.name, 'Actual');
+  assert.equal(entries.length, 1);
+  const entry = entries[0];
+  assert.equal(entry.movimiento_id, 31);
+  assert.equal(entry.user_id, 17);
+  assert.equal(entry.before_data.proveedor.name, 'Anterior');
+  assert.equal(entry.after_data.proveedor.name, 'Actual');
+  assert.equal(entry.before_data.nroComprobante, 'F1');
+  assert.equal(entry.after_data.nroComprobante, 'F2');
+  assert.equal(entry.before_data.movimiento.date, '2026-01-01T03:00:00.000Z');
+  assert.equal(entry.after_data.movimiento.date, date);
+  assert.deepEqual(entry.after_data.movimiento.cuenta, { id: 2, name: 'Cuenta' });
+  assert.deepEqual(entry.changed_fields.sort(), ['date', 'description', 'movimiento', 'nroComprobante', 'proveedor']);
+  assert.ok(entry.timestamp instanceof Date);
 });
 
-test('update no captura auditoría cuando falta el usuario o el movimiento', async (t) => {
-  const scenarios = [
-    { name: 'sin usuario', before: { movimiento: { id: 31 } }, user: undefined },
-    { name: 'sin movimiento', before: { movimiento: null }, user: { id: 17 } },
-  ];
+test('actualiza solo fecha o proveedor existente por id y permite vaciar descripción', async (t) => {
+  const { service, updates, entries } = setup(t);
+  await service.update({ documentId: 'pago', data: { date: '2026-02-01' }, user: { id: 17 } });
+  assert.deepEqual(updates, [[MOVIMIENTO_UID, { date: '2026-02-01' }]]);
+  assert.deepEqual(entries[0].changed_fields, ['movimiento', 'date']);
+  await service.update({ documentId: 'pago', data: { proveedor: 9, description: ' ' }, user: { id: 17 } });
+  assert.deepEqual(updates[1], [PAGO_UID, { proveedor: 'nuevo', description: null }]);
+});
 
-  for (const scenario of scenarios) {
-    await t.test(scenario.name, async (t) => {
-      let auditCalls = 0;
-      let findOneCall = 0;
-      const strapi = {
-        documents: () => ({
-          findOne: async () => {
-            findOneCall += 1;
-            return findOneCall === 1 ? scenario.before : { documentId: 'pago-doc' };
-          },
-          update: async () => ({ documentId: 'pago-doc' }),
-        }),
-        service: () => ({
-          captureAuditLog: async () => {
-            auditCalls += 1;
-          },
-        }),
-      };
-      setGlobalStrapi(t, strapi);
+test('rechaza movimiento bloqueado y entradas inválidas sin guardar ni auditar', async (t) => {
+  const blocked = setup(t, { blocked: true });
+  await assert.rejects(blocked.service.update({
+    documentId: 'pago', data: { description: 'x' }, user: { id: 17 },
+  }), /bloqueado/);
+  assert.deepEqual(blocked.updates, []);
+  assert.deepEqual(blocked.entries, []);
 
-      const service = pagoServiceFactory({ strapi });
-      const result = await service.update({
-        documentId: 'pago-doc',
-        data: {},
-        user: scenario.user,
-      });
+  const unlocked = setup(t);
+  for (const [data, error] of [
+    [{ movimiento: { cuenta: 'otra' } }, /Solo se puede modificar/],
+    [{ proveedorNuevo: { name: 'Nuevo' } }, /Solo se puede modificar/],
+    [{ bloqueado: false }, /Solo se puede modificar/],
+    [{ nroComprobante: ' ' }, /nroComprobante es obligatorio/],
+    [{ date: 'incorrecta' }, /date es obligatoria/],
+    [{ description: {} }, /description debe ser texto/],
+    [{ proveedor: { name: 'Nuevo' } }, /proveedor es obligatorio/],
+    [{ proveedor: 'inexistente', date: '2026-02-01' }, /proveedor no existe/],
+  ]) {
+    await assert.rejects(unlocked.service.update({ documentId: 'pago', data, user: { id: 17 } }), error);
+  }
+  await assert.rejects(unlocked.service.update({ documentId: 'pago', data: {}, user: {} }), /autenticado/);
+  assert.deepEqual(unlocked.updates, []);
+  assert.deepEqual(unlocked.entries, []);
+});
 
-      assert.deepEqual(result, { documentId: 'pago-doc' });
-      assert.equal(auditCalls, 0);
-    });
+test('rechaza pago o movimiento inexistentes', async (t) => {
+  for (const options of [{ missing: true }, { noMovement: true }]) {
+    const { service, updates, entries } = setup(t, options);
+    await assert.rejects(service.update({
+      documentId: 'pago', data: { date: '2026-02-01' }, user: { id: 17 },
+    }), /no existe|no tiene movimiento/);
+    assert.deepEqual(updates, []);
+    assert.deepEqual(entries, []);
   }
 });
 
-// update
-// test('`documentId` obligatorio; actualización y resultado preservado.', async (t) => {});
-// test('Auditoría cuando existen movimiento y usuario; no auditar cuando falta cualquiera de ellos o el movimiento no tiene `id`.', async (t) => {});
-// test('Errores de lectura inicial, actualización, lectura posterior y captura de auditoría.', async (t) => {});
+test('si falla la auditoría revierte los cambios del movimiento y del pago', async (t) => {
+  const failure = new Error('audit persistence failed');
+  const { service, state } = setup(t, { auditFailure: failure });
+  await assert.rejects(service.update({
+    documentId: 'pago',
+    data: { proveedor: 'nuevo', nroComprobante: 'F2', date: '2026-02-01' },
+    user: { id: 17 },
+  }), (error) => error === failure);
+  assert.equal(state().detail.proveedor.documentId, 'viejo');
+  assert.equal(state().detail.nroComprobante, 'F1');
+  assert.equal(state().movement.date, '2026-01-01T03:00:00.000Z');
+});

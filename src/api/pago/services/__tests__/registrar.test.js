@@ -4,6 +4,15 @@ const pagoServiceFactory = require('../../../../../dist/src/api/pago/services/pa
 
 const { setGlobalStrapi, CUENTA_UID, PROVEEDOR_UID, MOVIMIENTO_UID, PAGO_UID, POPULATE } = require('./harness.js');
 
+test('el esquema de pago no almacena fecha ni bloqueo propios', () => {
+  const pago = require('../../content-types/pago/schema.json');
+  const movimiento = require('../../../movimiento/content-types/movimiento/schema.json');
+  assert.equal(Object.hasOwn(pago.attributes, 'date'), false);
+  assert.equal(Object.hasOwn(pago.attributes, 'bloqueado'), false);
+  assert.equal(movimiento.attributes.date.required, true);
+  assert.equal(movimiento.attributes.bloqueado.type, 'boolean');
+});
+
 test('registrar crea el movimiento y el pago con proveedor existente dentro de una transacción', async (t) => {
   const cuenta = { id: 4, documentId: 'cuenta-doc' };
   const proveedor = { id: 8, documentId: 'proveedor-doc' };
@@ -79,6 +88,8 @@ test('registrar crea el movimiento y el pago con proveedor existente dentro de u
     },
     populate: POPULATE,
   });
+  assert.equal(Object.hasOwn(calls.pago.data, 'date'), false);
+  assert.equal(Object.hasOwn(calls.pago.data, 'bloqueado'), false);
 });
 
 test('registrar crea y normaliza un proveedor nuevo', async (t) => {
