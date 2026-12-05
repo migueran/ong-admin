@@ -8,6 +8,7 @@ import {
   getMovimiento,
   listadoDetalle,
   MOVIMIENTO,
+  POPULATE_MOVIMIENTO_AUDIT,
   registrarDetalle,
   texto,
 } from '../../../utils/movimientos';
@@ -15,7 +16,7 @@ import {
 const { ValidationError } = errors;
 const UID = 'api::espontaneo.espontaneo';
 const POPULATE_AUDIT = {
-  movimiento: { populate: { cuenta: true, user: { fields: ['id', 'firstname', 'lastname', 'email'] as ('id' | 'firstname' | 'lastname' | 'email')[] } } },
+  movimiento: { populate: POPULATE_MOVIMIENTO_AUDIT },
 };
 const EDITABLES = ['description', 'aportante', 'date'];
 

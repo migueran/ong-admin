@@ -8,6 +8,7 @@ import {
   getMovimiento,
   listadoDetalle,
   MOVIMIENTO,
+  POPULATE_MOVIMIENTO_AUDIT,
   refWhere,
   registrarDetalle,
   texto,
@@ -16,6 +17,10 @@ import {
 const { ValidationError } = errors;
 const UID = 'api::aporte.aporte';
 const POPULATE = ['movimiento', 'grupo'];
+const POPULATE_AUDIT = {
+  grupo: true,
+  movimiento: { populate: POPULATE_MOVIMIENTO_AUDIT },
+};
 const EDITABLES = ['description', 'grupo', 'date'];
 
 export default factories.createCoreService(UID, () => ({
@@ -68,7 +73,7 @@ export default factories.createCoreService(UID, () => ({
       return await strapi.db.transaction(async () => {
         const beforeData = await strapi.documents(UID).findOne({
           documentId,
-          populate: POPULATE as any,
+          populate: POPULATE_AUDIT as any,
         });
 
         if (!beforeData) throw new ValidationError('El aporte no existe');
@@ -113,7 +118,7 @@ export default factories.createCoreService(UID, () => ({
 
         const afterData = await strapi.documents(UID).findOne({
           documentId,
-          populate: POPULATE as any,
+          populate: POPULATE_AUDIT as any,
         });
 
         const movimientoId = movimiento && 'id' in movimiento && typeof movimiento.id === 'number' ? movimiento.id : undefined;

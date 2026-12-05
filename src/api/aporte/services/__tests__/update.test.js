@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const aporteServiceFactory = require('../../../../../dist/src/api/aporte/services/aporte.js').default;
 const auditServiceFactory = require('../../../../../dist/src/api/audit-log/services/audit-log.js').default;
+const { POPULATE_MOVIMIENTO_AUDIT } = require('../../../../../dist/src/utils/movimientos.js');
 
 const { APORTE_UID, setGlobalStrapi } = require('./harness.js');
 
@@ -54,8 +55,8 @@ test('update captura snapshots relacionados y audita el cambio con el usuario au
 
   assert.equal(returned, after);
   assert.deepEqual(findCalls, [
-    { documentId: 'aporte-doc', populate: ['movimiento', 'grupo'] },
-    { documentId: 'aporte-doc', populate: ['movimiento', 'grupo'] },
+    { documentId: 'aporte-doc', populate: { grupo: true, movimiento: { populate: POPULATE_MOVIMIENTO_AUDIT } } },
+    { documentId: 'aporte-doc', populate: { grupo: true, movimiento: { populate: POPULATE_MOVIMIENTO_AUDIT } } },
   ]);
   assert.deepEqual(updateCall, {
     documentId: 'aporte-doc',
@@ -239,7 +240,13 @@ test('el cambio de fecha genera un registro real con snapshots del movimiento', 
     db: { transaction: async (fn) => fn() },
     documents: (uid) => {
       if (uid === APORTE_UID) return {
-        findOne: async () => ({ documentId: 'aporte-doc', movimiento: { id: 19, documentId: 'mov-doc', date } }),
+        findOne: async ({ populate }) => {
+          assert.equal(populate.movimiento.populate.cuenta, true);
+          return {
+            documentId: 'aporte-doc',
+            movimiento: { id: 19, documentId: 'mov-doc', date, cuenta: { id: 2, name: 'Cuenta' } },
+          };
+        },
       };
       if (uid === 'api::movimiento.movimiento') return {
         update: async ({ data }) => { date = data.date; },
@@ -257,6 +264,8 @@ test('el cambio de fecha genera un registro real con snapshots del movimiento', 
   });
   assert.equal(entry.before_data.movimiento.date, '2026-01-01T03:00:00.000Z');
   assert.equal(entry.after_data.movimiento.date, '2026-02-01T03:00:00.000Z');
+  assert.deepEqual(entry.before_data.movimiento.cuenta, { id: 2, name: 'Cuenta' });
+  assert.deepEqual(entry.after_data.movimiento.cuenta, { id: 2, name: 'Cuenta' });
   assert.deepEqual(entry.changed_fields, ['movimiento.date']);
   assert.equal(entry.movimiento_id, 19);
   assert.equal(entry.user_id, 5);

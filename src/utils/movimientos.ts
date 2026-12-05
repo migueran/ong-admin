@@ -15,6 +15,14 @@ const DETALLES = [
 
 export type TipoMovimiento = 'DEBE' | 'HABER';
 
+// Relaciones del movimiento que el audit log necesita para mostrar la cuenta y el usuario.
+export const POPULATE_MOVIMIENTO_AUDIT = {
+  cuenta: true,
+  user: {
+    fields: ['id', 'firstname', 'lastname', 'email'] as ('id' | 'firstname' | 'lastname' | 'email')[],
+  },
+};
+
 // Las relaciones llegan por la API REST como documentId (string) o id (number).
 export const refWhere = (value: unknown) => {
   if (typeof value === 'number') return { id: value };

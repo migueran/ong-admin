@@ -8,6 +8,7 @@ import {
   getMovimiento,
   listadoDetalle,
   MOVIMIENTO,
+  POPULATE_MOVIMIENTO_AUDIT,
   refWhere,
   registrarDetalle,
   texto,
@@ -19,7 +20,7 @@ const PROVEEDOR = 'api::proveedor.proveedor';
 const POPULATE = ['proveedor', 'movimiento'];
 const POPULATE_AUDIT = {
   proveedor: true,
-  movimiento: { populate: { cuenta: true, user: { fields: ['id', 'firstname', 'lastname', 'email'] as ('id' | 'firstname' | 'lastname' | 'email')[] } } },
+  movimiento: { populate: POPULATE_MOVIMIENTO_AUDIT },
 };
 const EDITABLES = ['description', 'proveedor', 'date', 'nroComprobante'];
 

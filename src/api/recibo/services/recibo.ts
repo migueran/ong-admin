@@ -7,6 +7,7 @@ import {
   assertTipo,
   getMovimiento,
   listadoDetalle,
+  POPULATE_MOVIMIENTO_AUDIT,
   registrarDetalle,
   texto,
   MOVIMIENTO,
@@ -16,7 +17,7 @@ const { ValidationError } = errors;
 const UID = 'api::recibo.recibo';
 const POPULATE = ['movimiento'];
 const POPULATE_AUDIT = {
-  movimiento: { populate: { cuenta: true, user: { fields: ['id', 'firstname', 'lastname', 'email'] as ('id' | 'firstname' | 'lastname' | 'email')[] } } },
+  movimiento: { populate: POPULATE_MOVIMIENTO_AUDIT },
 };
 const EDITABLES = ['description', 'date', 'nroComprobante'];
 
