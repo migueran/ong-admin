@@ -24,6 +24,17 @@ test('la ruta administrativa de edición de pagos requiere autenticación', () =
   assert.deepEqual(route.config.policies, ['admin::isAuthenticatedAdmin']);
 });
 
+test('la ruta administrativa de edición de recibos requiere autenticación', () => {
+  let routes;
+  app.register({ strapi: {
+    server: { routes: (config) => { routes = config.routes; } },
+    documents: { use: () => {} },
+  } });
+  const route = routes.find((r) => r.method === 'PUT' && r.path === '/recibos/:documentId');
+  assert.equal(route.handler, 'recibo.update');
+  assert.deepEqual(route.config.policies, ['admin::isAuthenticatedAdmin']);
+});
+
 function middlewareFor(existing) {
   let middleware;
   const strapi = {
@@ -126,6 +137,19 @@ test('el middleware admite proveedor y comprobante de un pago desbloqueado, pero
   for (const data of [{ proveedorNuevo: { name: 'Nuevo' } }, { movimiento: 'otro' }, { nro_comprobante: 'F2' }]) {
     await assert.rejects(editable({
       uid: 'api::pago.pago', action: 'update', params: { documentId: 'pago', data },
+    }, () => 'ok'), /Solo se puede modificar/);
+  }
+});
+
+test('el middleware admite comprobante de un recibo desbloqueado, pero no campos ajenos', async () => {
+  const editable = middlewareFor({ movimiento: { bloqueado: false } });
+  assert.equal(await editable({
+    uid: 'api::recibo.recibo', action: 'update',
+    params: { documentId: 'recibo', data: { nroComprobante: 'R1', description: 'Recibo' } },
+  }, () => 'ok'), 'ok');
+  for (const data of [{ movimiento: 'otro' }, { nro_comprobante: 'R2' }, { aportante: 'Alguien' }]) {
+    await assert.rejects(editable({
+      uid: 'api::recibo.recibo', action: 'update', params: { documentId: 'recibo', data },
     }, () => 'ok'), /Solo se puede modificar/);
   }
 });

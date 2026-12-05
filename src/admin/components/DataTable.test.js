@@ -84,7 +84,7 @@ test('recibos, pagos y espontáneos muestran el bloqueo del movimiento y protege
       const fakeReact = {
         ...React,
         useEffect: () => {},
-        useState: (initial) => [index++ === (file === 'EspontaneosPage' ? 2 : 3) ? doc : initial, () => {}],
+        useState: (initial) => [index++ === (file === 'PagosPage' ? 3 : 2) ? doc : initial, () => {}],
       };
       let table;
       let modal;
@@ -95,7 +95,7 @@ test('recibos, pagos y espontáneos muestran el bloqueo del movimiento y protege
           if (name === 'DataTable') return (props) => { table = props; return null; };
           if (name === 'FormModal') return (props) => { modal = props; return React.createElement('div', null, props.children); };
           if (name === 'Select') return (props) => { if (props.label === 'Cuenta' && props.required) account = props; return null; };
-          if (name === 'Text' && file !== 'RecibosPage') return (props) => { if (props.label === 'Cuenta') account = props; return null; };
+          if (name === 'Text') return (props) => { if (props.label === 'Cuenta') account = props; return null; };
           return passthrough;
         },
       });
@@ -122,7 +122,7 @@ test('recibos, pagos y espontáneos muestran el bloqueo del movimiento y protege
       assert.equal(table.showLockStatus, true, file);
       assert.equal(table.onToggleLock, undefined, file);
       assert.equal(modal.disabled, blocked, file);
-      assert.equal(account.disabled, file === 'RecibosPage' ? blocked : true, file);
+      assert.equal(account.disabled, true, file);
       assert.equal(alert, blocked, file);
     }
   }
@@ -135,17 +135,16 @@ test('tablas, formularios y detalles muestran la fecha correspondiente', () => {
       movimiento: { date: '2026-02-01T12:00:00.000Z', cuenta: { documentId: 'cuenta' } },
     };
     const isCorrection = file === 'CorreccionesPage';
-    const viewingIndex = file === 'PagosPage' ? 7 : file === 'EspontaneosPage' ? 5 : 6;
+    const viewingIndex = file === 'PagosPage' ? 7 : isCorrection ? 6 : 5;
     let index = 0;
     let table;
     let view;
-    let dateInput;
     const fakeReact = {
       ...React,
       useEffect: () => {},
       useState: (initial) => {
         const current = index++;
-        return [current === viewingIndex || (!isCorrection && current === (file === 'EspontaneosPage' ? 2 : 3)) ? doc : initial, () => {}];
+        return [current === viewingIndex || (!isCorrection && current === (file === 'PagosPage' ? 3 : 2)) ? doc : initial, () => {}];
       },
     };
     const components = new Proxy({}, {
@@ -153,7 +152,6 @@ test('tablas, formularios y detalles muestran la fecha correspondiente', () => {
         if (name === 'DataTable') return (props) => { table = props; return null; };
         if (name === 'ViewModal') return (props) => { view = props; return null; };
         if (name === 'FormModal') return (props) => React.createElement('div', null, props.children);
-        if (name === 'Text') return (props) => { if (props.label === 'Fecha') dateInput = props; return null; };
         return passthrough;
       },
     });
@@ -178,12 +176,94 @@ test('tablas, formularios y detalles muestran la fecha correspondiente', () => {
     const expected = new Date(isCorrection ? doc.date : doc.movimiento.date).toLocaleDateString('es-AR');
     assert.equal(table.rows[0].cells[0], expected, file);
     assert.equal(view.fields.find(([label]) => label === 'Fecha')[1], expected, file);
-    if (file === 'RecibosPage') {
-      assert.equal(dateInput.value, expected, file);
-    }
     if (file === 'RecibosPage' || file === 'EspontaneosPage') {
       assert.match(view.title, new RegExp(expected), file);
     }
+  }
+});
+
+test('edición de recibo usa la fecha del movimiento y respeta el bloqueo', async () => {
+  const previousTZ = process.env.TZ;
+  process.env.TZ = 'America/Argentina/Buenos_Aires';
+  try {
+    for (const [blocked, date, expectedDate] of [
+      [false, '2026-02-01', undefined],
+      [false, '2026-02-03', '2026-02-03T03:00:00.000Z'],
+      [true, '2026-02-03', '2026-02-03T03:00:00.000Z'],
+    ]) {
+      const doc = {
+        documentId: 'recibo', date: '2024-01-01T03:00:00.000Z', bloqueado: !blocked,
+        nroComprobante: 'R1', description: 'antes',
+        movimiento: { date: '2026-02-02T02:30:00.000Z', bloqueado: blocked, cuenta: { name: 'Cuenta' } },
+      };
+      let index = 0;
+      const setters = [];
+      const fields = [];
+      let modal;
+      let table;
+      let request;
+      let alert = false;
+      const fakeReact = {
+        ...React, useEffect: () => {},
+        useState: (initial) => {
+          const current = index++;
+          const values = { 2: doc, 11: date, 12: ' nueva ', 13: { nroComprobante: ' R2 ' } };
+          return [current in values ? values[current] : initial, (value) => { setters[current] = value; }];
+        },
+      };
+      const components = new Proxy({}, {
+        get: (_, name) => {
+          if (name === 'DataTable') return (props) => { table = props; return null; };
+          if (name === 'FormModal') return (props) => { modal = props; return React.createElement('div', null, props.children); };
+          if (['DateInput', 'TextMultiline', 'Text'].includes(name)) return (props) => {
+            if (!['Desde', 'Hasta'].includes(props.label)) fields.push([name, props]);
+            return null;
+          };
+          return passthrough;
+        },
+      });
+      const page = loadComponent(path.join(__dirname, '../pages/RecibosPage.tsx'), {
+        '@strapi/design-system': {
+          ...designSystem, Button: passthrough,
+          Alert: ({ children }) => { alert = String(children).includes('bloqueado'); return null; },
+        },
+        '@strapi/icons': icons,
+        '@strapi/strapi/admin': {
+          Layouts: { Header: passthrough, Content: passthrough }, Page: { Main: passthrough, Loading: passthrough },
+          useNotification: () => ({ toggleNotification: () => {} }),
+        },
+        '../api': {
+          UIDS: {}, useApi: () => ({}),
+          useMovimientosApi: () => ({ actualizar: async (...args) => { request = args; } }),
+        },
+        '../components': components,
+        '../components/useListadoMovimientos': {
+          useListadoMovimientos: () => ({ rows: [doc], pageInfo: {}, loading: false, load: async () => {} }),
+        },
+      }, fakeReact).default;
+      renderToStaticMarkup(page());
+      table.onEdit(doc);
+      assert.equal(setters[11], '2026-02-01');
+      assert.equal(setters[12], 'antes');
+      assert.deepEqual(setters[13], { nroComprobante: 'R1' });
+      assert.equal(table.rows[0].cells[0], new Date(doc.movimiento.date).toLocaleDateString('es-AR'));
+      assert.equal(table.getLockStatus(doc), blocked);
+      assert.equal(modal.disabled, blocked);
+      assert.equal(alert, blocked);
+      assert.equal(fields.find(([name, p]) => name === 'Text' && p.label === 'Cuenta')[1].disabled, true);
+      if (blocked) assert.ok(fields.every(([, p]) => p.disabled));
+      await modal.onSubmit();
+      if (blocked) {
+        assert.equal(request, undefined);
+      } else {
+        assert.deepEqual(request, ['recibo', {
+          nroComprobante: 'R2', description: 'nueva', ...(expectedDate ? { date: expectedDate } : {}),
+        }]);
+      }
+    }
+  } finally {
+    if (previousTZ === undefined) delete process.env.TZ;
+    else process.env.TZ = previousTZ;
   }
 });
 

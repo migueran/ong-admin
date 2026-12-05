@@ -211,3 +211,16 @@ test('actualizar pago envía PUT /pagos/<documentId>', async () => {
   await apiModule.usePagosApi().actualizar('pago-1', data);
   assert.deepEqual(call, ['/pagos/pago-1', { data }]);
 });
+
+test('actualizar recibo envía PUT /recibos/<documentId>', async () => {
+  let call;
+  const apiModule = loadAdminApi({
+    put: async (url, body) => {
+      call = [url, body];
+      return { data: { data: { documentId: 'recibo-1' } } };
+    },
+  });
+  const data = { nroComprobante: 'R2', date: '2026-02-01', description: 'Recibo' };
+  await apiModule.useMovimientosApi('recibos').actualizar('recibo-1', data);
+  assert.deepEqual(call, ['/recibos/recibo-1', { data }]);
+});

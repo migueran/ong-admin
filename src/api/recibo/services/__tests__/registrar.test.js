@@ -4,6 +4,15 @@ const reciboServiceFactory = require('../../../../../dist/src/api/recibo/service
 
 const { setGlobalStrapi, CUENTA_UID, MOVIMIENTO_UID, RECIBO_UID, POPULATE } = require('./harness.js');
 
+test('el esquema de recibo no almacena fecha ni bloqueo propios', () => {
+  const recibo = require('../../content-types/recibo/schema.json');
+  const movimiento = require('../../../movimiento/content-types/movimiento/schema.json');
+  assert.equal(Object.hasOwn(recibo.attributes, 'date'), false);
+  assert.equal(Object.hasOwn(recibo.attributes, 'bloqueado'), false);
+  assert.equal(movimiento.attributes.date.required, true);
+  assert.equal(movimiento.attributes.bloqueado.type, 'boolean');
+});
+
 test('registrar crea un movimiento HABER y el recibo en una transacción', async (t) => {
   const cuenta = { id: 4, documentId: 'cuenta-doc' };
   const calls = { queries: [], transaction: 0, movement: null, recibo: null };
@@ -72,6 +81,8 @@ test('registrar crea un movimiento HABER y el recibo en una transacción', async
     },
     populate: POPULATE,
   });
+  assert.equal(Object.hasOwn(calls.recibo.data, 'date'), false);
+  assert.equal(Object.hasOwn(calls.recibo.data, 'bloqueado'), false);
 });
 
 test('registrar rechaza comprobante, usuario, fecha, importe o cuenta inválidos', async (t) => {

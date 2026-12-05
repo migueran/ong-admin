@@ -1,7 +1,7 @@
 # pages/ingreso/recibos-form Specification
 
 ## Purpose
-Provides a form for recording and managing financial receipts (recibos), allowing users to create new receipt records with a mandatory receipt number, assign them to accounts, and modify the account assignment after creation.
+Provides a form for recording and managing financial receipts (recibos), allowing users to create new receipt records with a mandatory receipt number and edit their details.
 
 ## Requirements
 
@@ -44,16 +44,16 @@ The system SHALL allow users to create a new receipt record by entering a mandat
 - **WHEN** user creates a receipt without filling the description field
 - **THEN** system saves the receipt with description as null
 
-### Requirement: Edit receipt (account reassignment only)
-The system SHALL allow users to edit an existing receipt to change only its assigned account. All other fields SHALL be displayed as read-only. The account change SHALL update the movimiento.cuenta relationship.
+### Requirement: Edit receipt
+The system SHALL allow users to edit description, nroComprobante and the associated movimiento's date when the movement is unlocked. Account, amount, balance and user SHALL remain read-only.
 
-#### Scenario: User reassigns receipt to different account
-- **WHEN** user clicks edit on an existing receipt and selects a different account
-- **THEN** system updates the account assignment and displays success notification
+#### Scenario: User edits an unlocked receipt
+- **WHEN** user changes the description, comprobante number or date
+- **THEN** the system updates the receipt and movement as appropriate, creates an audit log and displays a success notification
 
 #### Scenario: User views read-only receipt fields
 - **WHEN** user opens edit modal for a receipt
-- **THEN** system displays fecha, nroComprobante, descripción, monto, saldo, usuario, and bloqueado as disabled read-only fields
+- **THEN** system displays cuenta, monto, saldo, usuario, and bloqueado as disabled read-only fields
 
 ### Requirement: View receipt details
 The system SHALL allow users to view complete details of a receipt without editing capability. The view SHALL display all fields including date, comprobante number, description, account, amount, balance, user, and blocked status.

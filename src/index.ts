@@ -5,6 +5,7 @@ import { assertEditable, assertEsUltimo, bajaInternaActiva, eliminarMovimiento, 
 const { ValidationError } = errors;
 const APORTE = 'api::aporte.aporte';
 const PAGO = 'api::pago.pago';
+const RECIBO = 'api::recibo.recibo';
 const INGRESOS = ['api::aporte.aporte', 'api::espontaneo.espontaneo', 'api::recibo.recibo'];
 const CORRECCION = 'api::correccion.correccion';
 const CON_MOVIMIENTO = [PAGO, CORRECCION, ...INGRESOS];
@@ -105,9 +106,11 @@ export default {
             ? ['description', 'grupo']
             : uid === PAGO
               ? ['description', 'proveedor', 'nroComprobante']
-              : uid !== PROVEEDOR
-                ? ['description', 'nro_comprobante', 'aportante', 'monto']
-                : null;
+              : uid === RECIBO
+                ? ['description', 'nroComprobante']
+                : uid !== PROVEEDOR
+                  ? ['description', 'nro_comprobante', 'aportante', 'monto']
+                  : null;
         assertEditable(params.data, editableFields);
         return next();
       }

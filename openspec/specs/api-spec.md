@@ -266,6 +266,7 @@ Todas las rutas protegidas requieren el encabezado:
   - `PUT /recibos/[id]`
     *   **Método:** `PUT`
     *   **Autenticación Requerida:** Sí
+    *   **Descripción:** acepta `data.description`, `data.nroComprobante` y `data.date`. La fecha y el bloqueo pertenecen al movimiento asociado. Rechaza cambios si el movimiento está bloqueado y registra la actualización en auditoría.
 
   - `DELETE /recibos/[id]`
     *   **Método:** `DELETE`
