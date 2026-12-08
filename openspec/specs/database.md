@@ -8,18 +8,29 @@ Este documento describe la estructura, tablas, tipos de datos y relaciones de la
 // export type UserRole = 'admin' | 'writer' | 'reader';
 export enum Currency = {
   ARS = 'ARS',
-  USS = 'USS'
+  USD = 'USD'
 };
 export enum TipoMovimiento {
   DEBE = 'DEBE',   // O 'DEBITO' / 'INGRESO'
   HABER = 'HABER', // O 'CREDITO' / 'EGRESO'
+}
+export enum TipoNaturaleza {
+  DEUDORA = 'DEUDORA',
+  ACREEDORA = 'ACREEDORA',
+}
+export enum TipoCuentaContable {
+  ACTIVO = 'ACTIVO',
+  PASIVO = 'PASIVO',
+  PATRIMONIO = 'PATRIMONIO',
+  INGRESO = 'INGRESO',
+  EGRESO = 'EGRESO',
 }
 ```
 
 ### Socio
 - **Model:**
 ```typescript
-  interface Socio: {
+  interface Socio {
     id: number;
     userId: User['id'] | null;
     name: string;
@@ -54,7 +65,7 @@ export enum TipoMovimiento {
 ### Grupo
 - **Model:**
 ```typescript
-  interface Grupo: {
+  interface Grupo {
     id: number;
     name: string;
     rsgId: Socio['id'] | null;
@@ -83,7 +94,7 @@ export enum TipoMovimiento {
 ### Area
 - **Model:**
 ```typescript
-  interface Area: {
+  interface Area {
     id: number;
     name: string;
     description: string;
@@ -98,10 +109,43 @@ export enum TipoMovimiento {
           text description
       }
 ```
+### CuentaContable
+- **Model:**
+```typescript
+  interface CuentaContable {
+    id: number;
+    codigo: string;
+    nombre: string;
+    parentId: CuentaContable['id'] | null;
+    level: number;
+    naturaleza: TipoNaturaleza;
+    typeCuenta: TipoCuentaContable;
+    isAttributable: boolean;
+    bloqueado: boolean;
+    currency: Currency
+  }
+```
+- **Entity:**
+```mermaid
+  erDiagram
+      CUENTACONTABLE {
+        int id PK
+        varchar codigo
+        varchar nombre
+        int parent_id FK
+        int level
+        varchar naturaleza "enum: DEUDORA | ACREEDORA"
+        varchar type_cuenta "enum: ACTIVO | PASIVO | PATRIMONIO | INGRESO | EGRESO"
+        boolean is_attributable
+        boolean bloqueado "default false"
+        varchar currency "enum: ARS | USD"
+      }
+      CUENTACONTABLE ||--o{ CUENTACONTABLE : "parent_id"
+```
 ### Movimiento
 - **Model:**
 ```typescript
-  interface Movimiento: {
+  interface Movimiento {
     id: number;
     cuenta: Cuenta['id'];
     date: Date | string;
@@ -122,7 +166,7 @@ export enum TipoMovimiento {
           timestamp date
           varchar type "enum: DEBE | HABER"
           decimal amount
-          varchar currency "enum: ARS | USS"
+          varchar currency "enum: ARS | USD"
           decimal saldo
           boolean bloqueado "default false"
           int user_id FK "admin::user"
@@ -132,7 +176,7 @@ export enum TipoMovimiento {
 ### Aporte
 - **Model:**
 ```typescript
-  interface Aporte: {
+  interface Aporte {
     id: number;
     movimientoId: Movimiento['id'];
     description: string;
@@ -154,7 +198,7 @@ export enum TipoMovimiento {
 ### Espontaneo
 - **Model:**
 ```typescript
-  interface Espontaneo: {
+  interface Espontaneo {
     id: number;
     movimientoId: Movimiento['id'];
     description: string;
@@ -175,7 +219,7 @@ export enum TipoMovimiento {
 ### Recibo
 - **Model:**
 ```typescript
-  interface Recibo: {
+  interface Recibo {
     id: number;
     nroComprobante: string;
     movimientoId: Movimiento['id'];
@@ -196,7 +240,7 @@ export enum TipoMovimiento {
 ### Proveedor
 - **Model:**
 ```typescript
-  interface Proveedor: {
+  interface Proveedor {
     id: number;
     cuit: string;
     name: string;
@@ -222,7 +266,7 @@ export enum TipoMovimiento {
 ### Pago
 - **Model:**
 ```typescript
-  interface Pago: {
+  interface Pago {
     id: number;
     text: nroComprobante;
     proveedorId: Proveedor['id'];
@@ -246,7 +290,7 @@ export enum TipoMovimiento {
 ### Correccion
 - **Model:**
 ```typescript
-  interface Correccion: {
+  interface Correccion {
     id: number;
     movimientoId: Movimiento['id'];
     movimientoCorregidoId: Movimiento['id'];
@@ -303,7 +347,7 @@ export enum TipoMovimiento {
 ### Banco
 - **Model:**
 ```typescript
-  interface Banco: {
+  interface Banco {
     id: number;
     cuit: string;
     name: string;
@@ -323,7 +367,7 @@ export enum TipoMovimiento {
 ### Cuenta
 - **Model:**
 ```typescript
-  interface Cuenta: {
+  interface Cuenta {
     id: number;
     cbu: string;
     name: string;
