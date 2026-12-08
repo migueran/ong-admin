@@ -516,8 +516,8 @@ export interface ApiAuditLogAuditLog extends Struct.CollectionTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
-    after_data: Schema.Attribute.JSON & Schema.Attribute.Required;
-    before_data: Schema.Attribute.JSON & Schema.Attribute.Required;
+    after_data: Schema.Attribute.JSON;
+    before_data: Schema.Attribute.JSON;
     changed_fields: Schema.Attribute.JSON & Schema.Attribute.Required;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
@@ -529,13 +529,13 @@ export interface ApiAuditLogAuditLog extends Struct.CollectionTypeSchema {
       'api::audit-log.audit-log'
     > &
       Schema.Attribute.Private;
-    movimiento_id: Schema.Attribute.Integer & Schema.Attribute.Required;
+    movimiento_id: Schema.Attribute.Integer;
     publishedAt: Schema.Attribute.DateTime;
     timestamp: Schema.Attribute.DateTime & Schema.Attribute.Required;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    user_id: Schema.Attribute.Integer & Schema.Attribute.Required;
+    user_id: Schema.Attribute.Integer;
   };
 }
 
