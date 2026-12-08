@@ -1,7 +1,13 @@
 import { factories } from '@strapi/strapi';
+import { validarOrden } from '../../../utils/filtros-listado';
 
 const UID = 'api::movimiento.movimiento';
-const filtros = (q: any) => ({ cuenta: q.cuenta || undefined, desde: q.desde || undefined, hasta: q.hasta || undefined });
+const filtros = (q: any) => ({
+  cuenta: q.cuenta || undefined,
+  desde: q.desde || undefined,
+  hasta: q.hasta || undefined,
+  orden: validarOrden(q.orden),
+});
 
 export default factories.createCoreController(UID, ({ strapi }) => ({
   async reporte(ctx) {

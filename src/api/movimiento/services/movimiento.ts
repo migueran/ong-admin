@@ -1,5 +1,6 @@
 import { factories } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
+import type { OrdenListado } from '../../../utils/filtros-listado';
 import { enCola, refWhere } from '../../../utils/movimientos';
 
 const { ValidationError } = errors;
@@ -17,7 +18,9 @@ const ORIGENES: { uid: string; etiqueta: string; populate?: object }[] = [
   { uid: 'api::pago.pago', etiqueta: 'Pago', populate: { proveedor: true } },
 ];
 
-type Filtros = { cuenta?: string; desde?: string; hasta?: string };
+type Filtros = { cuenta?: string; desde?: string; hasta?: string; orden?: OrdenListado };
+
+const ordenReporte = (orden?: OrdenListado): OrdenListado => (orden === 'asc' ? 'asc' : 'desc');
 
 const dondeReporte = (f: Filtros) => {
   const fecha: Record<string, Date> = {};
@@ -68,7 +71,7 @@ export default factories.createCoreService(UID, () => ({
       page,
       pageSize,
       where: dondeReporte(filtros),
-      orderBy: [{ date: 'desc' }, { id: 'desc' }],
+      orderBy: [{ date: ordenReporte(filtros.orden) }, { createdAt: ordenReporte(filtros.orden) }],
       populate: POPULATE_REPORTE,
     });
     return { results: await conOrigen(results), pagination };
@@ -79,7 +82,7 @@ export default factories.createCoreService(UID, () => ({
     const ExcelJS = require('exceljs');
     const movimientos = await strapi.db.query(UID).findMany({
       where: dondeReporte(filtros),
-      orderBy: [{ date: 'desc' }, { id: 'desc' }],
+      orderBy: [{ date: ordenReporte(filtros.orden) }, { createdAt: ordenReporte(filtros.orden) }],
       populate: POPULATE_REPORTE,
     });
     const filas = await conOrigen(movimientos);
@@ -109,7 +112,7 @@ export default factories.createCoreService(UID, () => ({
         detalle: m.detalle?.description ?? m.detalle?.nroComprobante ?? '',
       });
     }
-    hoja.getColumn('fecha').numFmt = 'dd/mm/yyyy';
+    hoja.getColumn('fecha').numFmt = 'dd/mm/yyyy hh:mm:ss';
     return Buffer.from(await libro.xlsx.writeBuffer());
   },
 

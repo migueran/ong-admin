@@ -2,11 +2,20 @@ import { errors } from '@strapi/utils';
 
 const { ValidationError } = errors;
 
+export type OrdenListado = 'asc' | 'desc';
+
 export type FiltrosListado = {
   cuenta?: string;
   desde?: Date;
   hasta?: Date;
+  orden?: OrdenListado;
 };
+
+export function validarOrden(value: unknown): OrdenListado {
+  if (value === undefined || value === '') return 'desc';
+  if (value === 'asc' || value === 'desc') return value;
+  throw new ValidationError('orden debe ser asc o desc');
+}
 
 function valorOpcional(value: unknown, campo: string): string | undefined {
   if (value === undefined || value === '') return undefined;
@@ -42,5 +51,5 @@ export function validarFiltrosListado(query: Record<string, unknown>): FiltrosLi
     throw new ValidationError('desde no puede ser posterior a hasta');
   }
   if (hasta) hasta.setDate(hasta.getDate() + 1);
-  return { cuenta, desde, hasta };
+  return { cuenta, desde, hasta, orden: validarOrden(query.orden) };
 }

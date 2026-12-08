@@ -2,11 +2,11 @@ import * as React from 'react';
 import { Alert, Button, Flex } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { TODAS, UIDS, errMsg, useApi, useMovimientosApi } from '../api';
-import type { Doc } from '../api';
-import { AmountInput, DateInput, DataTable, FormModal, Pager, Select, ViewModal, Text, TextMultiline } from '../components';
+import { ORDENES, TODAS, UIDS, errMsg, useApi, useMovimientosApi } from '../api';
+import type { Doc, OrdenListado } from '../api';
+import { AmountInput, DateInput, DateTimeInput, DataTable, FormModal, Pager, Select, ViewModal, Text, TextMultiline } from '../components';
 import { useListadoMovimientos } from '../components/useListadoMovimientos';
-import { fechaInput } from '../components/Date';
+import { ahoraLocal, fechaHora as fecha, fechaHoraInput, fechaSiCambio, isoLocal } from '../components/Date';
 
 type Campo = {
   key: string;
@@ -15,8 +15,6 @@ type Campo = {
   required?: boolean;
 };
 
-const hoy = () => new Date().toISOString().slice(0, 10);
-const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
 const money = (v: unknown) => `$ ${Number(v ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 const usuario = (u?: Doc) =>
   u ? [u.firstname, u.lastname].filter(Boolean).join(' ') || u.email || '-' : '-';
@@ -45,13 +43,14 @@ const AportesPage = () => {
   const [cuentaFiltro, setCuentaFiltro] = React.useState('');
   const [desde, setDesde] = React.useState('');
   const [hasta, setHasta] = React.useState('');
+  const [orden, setOrden] = React.useState<OrdenListado>('desc');
   const [amount, setAmount] = React.useState('');
-  const [date, setDate] = React.useState(hoy());
+  const [date, setDate] = React.useState(ahoraLocal());
   const [description, setDescription] = React.useState('');
   const [extra, setExtra] = React.useState<Record<string, string>>({});
 
   const tieneGrupo = campos.some((c) => c.kind === 'grupo');
-  const { rows, pageInfo, loading, load } = useListadoMovimientos(movApi, page, { cuenta: cuentaFiltro, desde, hasta });
+  const { rows, pageInfo, loading, load } = useListadoMovimientos(movApi, page, { cuenta: cuentaFiltro, desde, hasta, orden });
 
   React.useEffect(() => {
     Promise.all([
@@ -75,12 +74,12 @@ const AportesPage = () => {
     setEditing(doc);
     setError(null);
     setAmount('');
-    setDate(hoy());
+    setDate(ahoraLocal());
     setDescription('');
     setExtra({});
     setCuenta(doc === 'nuevo' ? '' : doc.movimiento?.cuenta?.documentId ?? '');
     if (doc !== 'nuevo') {
-      setDate(fechaInput(doc.movimiento?.date));
+      setDate(fechaHoraInput(doc.movimiento?.date));
       setDescription(doc.description ?? '');
       setExtra({ grupo: doc.grupo?.documentId ?? '' });
     }
@@ -105,7 +104,7 @@ const AportesPage = () => {
         const body: Record<string, unknown> = {
           cuenta,
           amount: Number(amount),
-          date: new Date(`${date}T00:00:00`).toISOString(),
+          date: isoLocal(date),
           description: description.trim() || null,
         };
         for (const c of campos) body[c.key] = extra[c.key]?.trim() || null;
@@ -114,9 +113,7 @@ const AportesPage = () => {
         await movApi.actualizar(editing.documentId, {
           description: description.trim() || null,
           grupo: extra.grupo,
-          ...(date !== fechaInput(editing.movimiento?.date)
-            ? { date: new Date(`${date}T00:00:00`).toISOString() }
-            : {}),
+          ...fechaSiCambio(date, editing.movimiento?.date),
         });
       }
       toggleNotification({ type: 'success', message: `${singular} guardado` });
@@ -163,6 +160,7 @@ const AportesPage = () => {
           />
           <DateInput label="Desde" date={desde} setDate={filtrar(setDesde)} required={false} />
           <DateInput label="Hasta" date={hasta} setDate={filtrar(setHasta)} required={false} />
+          <Select label="Orden" value={orden} onChange={(v) => { setOrden(v === 'asc' ? 'asc' : 'desc'); setPage(1); }} options={ORDENES} />
         </Flex>
         {loading ? (
           <Page.Loading />
@@ -230,7 +228,7 @@ const AportesPage = () => {
               options={cuentas.map((c) => ({ value: c.documentId, label: c.name }))}
             />
             <AmountInput amount={amount} onChange={setAmount} required />
-            <DateInput date={date} setDate={setDate} required />
+            <DateTimeInput date={date} setDate={setDate} required />
             <TextMultiline label='Descripción' value={description} onChange={setDescription} />
           </>
         ) : (
@@ -241,7 +239,7 @@ const AportesPage = () => {
                   Este aporte está bloqueado y no puede modificarse. Debe crear una rectificación para modificarlo.
                 </Alert>
               )}
-              <DateInput date={date} setDate={setDate} required disabled={bloqueado} />
+              <DateTimeInput date={date} setDate={setDate} required disabled={bloqueado} />
               <Select
                 label="Grupo"
                 required

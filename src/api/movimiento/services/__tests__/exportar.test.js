@@ -43,7 +43,7 @@ test('exportar genera un XLSX con encabezados y datos de movimientos', async (t)
   assert.ok(buffer.length > 0);
   assert.deepEqual(findManyQuery, {
     where: { cuenta: { documentId: 'cuenta-doc' } },
-    orderBy: [{ date: 'desc' }, { id: 'desc' }],
+    orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
     populate: {
       cuenta: true,
       user: { select: ['id', 'firstname', 'lastname', 'email'] },
@@ -58,7 +58,7 @@ test('exportar genera un XLSX con encabezados y datos de movimientos', async (t)
     'Tipo', 'Fecha', 'Cuenta', 'Usuario', 'Debe', 'Haber', 'Saldo', 'Detalle',
   ]);
   assert.equal(worksheet.getRow(1).font.bold, true);
-  assert.equal(worksheet.getColumn(2).numFmt, 'dd/mm/yyyy');
+  assert.equal(worksheet.getColumn(2).numFmt, 'dd/mm/yyyy hh:mm:ss');
 
   const row = worksheet.getRow(2);
   assert.equal(row.getCell(1).value, 'Aporte');

@@ -2,14 +2,11 @@ import * as React from 'react';
 import { Alert, Button, Flex } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { NUEVO, TODAS, UIDS, errMsg, useApi, usePagosApi } from '../api';
-import type { Doc } from '../api';
-import { AmountInput, ConfirmDelete, DataTable, DateInput, FormModal, Pager, Select, Text, TextMultiline, ViewModal } from '../components';
+import { NUEVO, ORDENES, TODAS, UIDS, errMsg, useApi, usePagosApi } from '../api';
+import type { Doc, OrdenListado } from '../api';
+import { AmountInput, ConfirmDelete, DataTable, DateInput, DateTimeInput, FormModal, Pager, Select, Text, TextMultiline, ViewModal } from '../components';
 import { useListadoMovimientos } from '../components/useListadoMovimientos';
-import { fechaInput } from '../components/Date';
-
-const hoy = () => new Date().toISOString().slice(0, 10);
-const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
+import { ahoraLocal, fechaHora, fechaHoraInput, fechaSiCambio, isoLocal } from '../components/Date';
 const money = (v: unknown) => `$ ${Number(v ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 const usuario = (u?: Doc) =>
   u ? [u.firstname, u.lastname].filter(Boolean).join(' ') || u.email || '-' : '-';
@@ -37,12 +34,13 @@ const PagosPage = () => {
   const [cuentaFiltro, setCuentaFiltro] = React.useState('');
   const [desde, setDesde] = React.useState('');
   const [hasta, setHasta] = React.useState('');
+  const [orden, setOrden] = React.useState<OrdenListado>('desc');
   const [amount, setAmount] = React.useState('');
-  const [date, setDate] = React.useState(hoy());
+  const [date, setDate] = React.useState(ahoraLocal());
   const [nroComprobante, setNroComprobante] = React.useState('');
   const [description, setDescription] = React.useState('');
 
-  const { rows, pageInfo, loading, load } = useListadoMovimientos(pagosApi, page, { cuenta: cuentaFiltro, desde, hasta });
+  const { rows, pageInfo, loading, load } = useListadoMovimientos(pagosApi, page, { cuenta: cuentaFiltro, desde, hasta, orden });
 
   React.useEffect(() => {
     Promise.all([
@@ -68,13 +66,13 @@ const PagosPage = () => {
     setProveedor('');
     setNuevoProv(emptyProveedor);
     setAmount('');
-    setDate(hoy());
+    setDate(ahoraLocal());
     setNroComprobante('');
     setDescription('');
     setCuenta(doc === 'nuevo' ? '' : doc.movimiento?.cuenta?.documentId ?? '');
     if (doc !== 'nuevo') {
       setProveedor(doc.proveedor?.documentId ?? '');
-      setDate(fechaInput(doc.movimiento?.date));
+      setDate(fechaHoraInput(doc.movimiento?.date));
       setNroComprobante(doc.nroComprobante ?? '');
       setDescription(doc.description ?? '');
     }
@@ -97,7 +95,7 @@ const PagosPage = () => {
         const body: Record<string, unknown> = {
           cuenta,
           amount: Number(amount),
-          date: new Date(`${date}T00:00:00`).toISOString(),
+          date: isoLocal(date),
           nroComprobante: nroComprobante.trim(),
           description: description.trim() || null,
         };
@@ -117,9 +115,7 @@ const PagosPage = () => {
           proveedor,
           nroComprobante: nroComprobante.trim(),
           description: description.trim() || null,
-          ...(date !== fechaInput(editing.movimiento?.date)
-            ? { date: new Date(`${date}T00:00:00`).toISOString() }
-            : {}),
+          ...fechaSiCambio(date, editing.movimiento?.date),
         });
       }
       toggleNotification({ type: 'success', message: 'Pago guardado' });
@@ -177,6 +173,7 @@ const PagosPage = () => {
           {/* mrando //necesito un max de fecha para "Desde" y "Hasta" por defecto */}
           <DateInput label="Desde" date={desde} setDate={filtrar(setDesde)} required={false} />
           <DateInput label="Hasta" date={hasta} setDate={filtrar(setHasta)} required={false} />
+          <Select label="Orden" value={orden} onChange={(v) => { setOrden(v === 'asc' ? 'asc' : 'desc'); setPage(1); }} options={ORDENES} />
         </Flex>
         {loading ? (
           <Page.Loading />
@@ -187,7 +184,7 @@ const PagosPage = () => {
               rows={rows.map((doc) => ({
                 doc,
                 cells: [
-                  fecha(doc.movimiento?.date),
+                  fechaHora(doc.movimiento?.date),
                   doc.nroComprobante,
                   doc.proveedor?.name ?? '-',
                   doc.movimiento?.cuenta?.name ?? '-',
@@ -246,7 +243,7 @@ const PagosPage = () => {
           <>
             <Select label="Cuenta" required value={cuenta} onChange={setCuenta} options={cuentaOptions} />
             <AmountInput amount={amount} onChange={setAmount} required />
-            <DateInput date={date} setDate={setDate} required/>
+            <DateTimeInput date={date} setDate={setDate} required/>
             <Text label="Nro de comprobante" required value={nroComprobante} onChange={setNroComprobante} />
             <TextMultiline label="Descripción" value={description} onChange={setDescription} />
             {/* <Text label="Descripción" multiline value={description} onChange={setDescription} /> */}
@@ -256,7 +253,7 @@ const PagosPage = () => {
             <>
               <Select label="Proveedor" required value={proveedor} onChange={setProveedor} disabled={bloqueado}
                 options={proveedorOptions} />
-              <DateInput date={date} setDate={setDate} required disabled={bloqueado} />
+              <DateTimeInput date={date} setDate={setDate} required disabled={bloqueado} />
               <Text label="Nro de comprobante" required value={nroComprobante} onChange={setNroComprobante} disabled={bloqueado} />
               <TextMultiline label="Descripción" value={description} onChange={setDescription} disabled={bloqueado} />
               <Text label="Cuenta" disabled value={editing.movimiento?.cuenta?.name ?? '-'} onChange={() => undefined} />
@@ -273,7 +270,7 @@ const PagosPage = () => {
         title={`Pago ${viewing?.nroComprobante ?? ''}`}
         onClose={() => setViewing(null)}
         fields={[
-          ['Fecha', fecha(viewing?.movimiento?.date)],
+          ['Fecha', fechaHora(viewing?.movimiento?.date)],
           ['Comprobante', viewing?.nroComprobante],
           ['Proveedor', viewing?.proveedor?.name],
           ['Cuenta', viewing?.movimiento?.cuenta?.name],

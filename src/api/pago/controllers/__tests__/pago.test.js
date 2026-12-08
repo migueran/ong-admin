@@ -47,6 +47,7 @@ test('listado normaliza página, valida filtros y devuelve la respuesta del serv
     cuenta: 'cuenta-doc',
     desde: new Date('2026-11-01T00:00:00'),
     hasta: new Date('2026-12-01T00:00:00'),
+    orden: 'desc',
   });
   assert.equal(ctx.body, result);
 });

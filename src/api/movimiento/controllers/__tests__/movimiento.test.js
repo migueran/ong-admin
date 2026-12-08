@@ -416,6 +416,7 @@ test('exportar pasa los filtros al servicio y configura la descarga XLSX', async
     cuenta: 'cuenta-doc',
     desde: '2026-11-01',
     hasta: '2026-11-30',
+    orden: 'desc',
   });
   assert.deepEqual(headers, [
     ['Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
@@ -448,6 +449,7 @@ test('exportar pasa filtros undefined cuando no hay valores en query', async (t)
     cuenta: undefined,
     desde: undefined,
     hasta: undefined,
+    orden: 'desc',
   });
   assert.ok(Buffer.isBuffer(ctx.body));
 });

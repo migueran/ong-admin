@@ -50,7 +50,7 @@ test('reporte aplica filtros, orden y paginación, y enriquece movimientos', asy
         $lte: new Date('2026-11-30T23:59:59.999'),
       },
     },
-    orderBy: [{ date: 'desc' }, { id: 'desc' }],
+    orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
     populate: {
       cuenta: true,
       user: { select: ['id', 'firstname', 'lastname', 'email'] },
@@ -115,6 +115,26 @@ test('reporte propaga errores de la consulta paginada', async (t) => {
   const service = movimientoServiceFactory({ strapi });
 
   await assert.rejects(() => service.reporte({}, 1), (err) => err === error);
+});
+
+test('reporte ordena por fecha y createdAt ascendentes cuando se pide el más antiguo', async (t) => {
+  let pageQuery;
+  const strapi = {
+    db: {
+      query: () => ({
+        findPage: async (params) => {
+          pageQuery = params;
+          return { results: [], pagination: { page: 1, pageSize: 20, total: 0 } };
+        },
+        findMany: async () => [],
+      }),
+    },
+  };
+  setGlobalStrapi(t, strapi);
+
+  await movimientoServiceFactory({ strapi }).reporte({ orden: 'asc' }, 1);
+
+  assert.deepEqual(pageQuery.orderBy, [{ date: 'asc' }, { createdAt: 'asc' }]);
 });
 
 // reporte

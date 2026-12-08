@@ -84,7 +84,12 @@ export function useMovimientosCorregibles() {
   };
 }
 
-export type FiltrosReporte = { cuenta?: string; desde?: string; hasta?: string };
+export type OrdenListado = 'asc' | 'desc';
+export const ORDENES: { value: OrdenListado; label: string }[] = [
+  { value: 'desc', label: 'Más reciente' },
+  { value: 'asc', label: 'Más antiguo' },
+];
+export type FiltrosReporte = { cuenta?: string; desde?: string; hasta?: string; orden?: OrdenListado };
 export const TODAS = '__todas__';
 
 const filtrosQuery = (f: FiltrosReporte) =>

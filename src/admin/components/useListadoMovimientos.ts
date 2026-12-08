@@ -15,13 +15,13 @@ export function useListadoMovimientos(api: MovimientosApi, page: number, filtros
   const notificationRef = React.useRef(toggleNotification);
   apiRef.current = api;
   notificationRef.current = toggleNotification;
-  const { cuenta, desde, hasta } = filtros;
+  const { cuenta, desde, hasta, orden } = filtros;
 
   const load = React.useCallback(async () => {
     const request = ++latest.current;
     setLoading(true);
     try {
-      const res = await apiRef.current.list(page, { cuenta, desde, hasta });
+      const res = await apiRef.current.list(page, { cuenta, desde, hasta, orden });
       if (request !== latest.current) return;
       setRows(res.results);
       setPageInfo(res.pagination);
@@ -33,7 +33,7 @@ export function useListadoMovimientos(api: MovimientosApi, page: number, filtros
     } finally {
       if (request === latest.current) setLoading(false);
     }
-  }, [page, cuenta, desde, hasta]);
+  }, [page, cuenta, desde, hasta, orden]);
 
   const loadRef = React.useRef(load);
   loadRef.current = load;

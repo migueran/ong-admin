@@ -57,6 +57,8 @@ test('los cinco controladores transmiten filtros y preservan la respuesta', asyn
     assert.equal(fecha.$gte.getTime(), new Date('2024-01-01T00:00:00').getTime(), nombre);
     assert.equal(fecha.$lt.getTime(), new Date('2024-02-01T00:00:00').getTime(), nombre);
     assert.deepEqual(received.orderBy, nombre === 'correccion' ? { date: 'desc' } : { movimiento: { date: 'desc' } }, nombre);
+    await controller.listado({ query: { orden: 'asc' } });
+    assert.deepEqual(received.orderBy, nombre === 'correccion' ? { date: 'asc' } : { movimiento: { date: 'asc' } }, nombre);
     const sinFiltros = { query: {} };
     await controller.listado(sinFiltros);
     assert.deepEqual(received.where, {}, nombre);

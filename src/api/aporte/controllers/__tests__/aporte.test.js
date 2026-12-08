@@ -114,6 +114,7 @@ test('listado valida filtros y llama al servicio con página correcta', async (t
     cuenta: 'cuenta-doc',
     desde: new Date('2026-11-01T00:00:00'),
     hasta: new Date('2026-12-01T00:00:00'),
+    orden: 'desc',
   });
 });
 
@@ -247,6 +248,7 @@ test('listado pasa todos los filtros validados al servicio', async (t) => {
     cuenta: 'cuenta-doc',
     desde: new Date('2026-11-01T00:00:00'),
     hasta: new Date('2026-12-01T00:00:00'),
+    orden: 'desc',
   });
 });
 

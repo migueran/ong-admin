@@ -1,5 +1,5 @@
 import { AmountInput } from './Amount';
-import { DateInput } from './Date';
+import { DateInput, DateTimeInput } from './Date';
 import { FormModal } from './FormModal';
 import { Pager } from './Pager';
 import { Select } from './Select';
@@ -17,6 +17,7 @@ export {
   ConfirmDelete,
   DataTable,
   DateInput,
+  DateTimeInput,
   FormModal,
   GrupoPicker,
   Pager,

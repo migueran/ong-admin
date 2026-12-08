@@ -2,13 +2,14 @@ import * as React from 'react';
 import { Button, Flex } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { TODAS, UIDS, errMsg, useApi, useCorreccionesApi, useMovimientosCorregibles } from '../api';
-import type { Doc } from '../api';
+import { ORDENES, TODAS, UIDS, errMsg, useApi, useCorreccionesApi, useMovimientosCorregibles } from '../api';
+import type { Doc, OrdenListado } from '../api';
 import { useListadoMovimientos } from '../components/useListadoMovimientos';
 import {
   AmountInput,
   DataTable,
   DateInput,
+  DateTimeInput,
   FormModal,
   Pager,
   Select,
@@ -16,8 +17,7 @@ import {
   ViewModal
 } from '../components';
 
-const hoy = () => new Date().toISOString().slice(0, 10);
-const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
+import { ahoraLocal, fechaHora as fecha, isoLocal } from '../components/Date';
 const money = (v: unknown) => `$ ${Number(v ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 const usuario = (u?: Doc) =>
   u ? [u.firstname, u.lastname].filter(Boolean).join(' ') || u.email || '-' : '-';
@@ -50,11 +50,12 @@ const CorreccionesPage = () => {
   const [cuentaFiltro, setCuentaFiltro] = React.useState('');
   const [desde, setDesde] = React.useState('');
   const [hasta, setHasta] = React.useState('');
+  const [orden, setOrden] = React.useState<OrdenListado>('desc');
   const [amount, setAmount] = React.useState('');
-  const [date, setDate] = React.useState(hoy());
+  const [date, setDate] = React.useState(ahoraLocal());
   const [description, setDescription] = React.useState('');
 
-  const { rows, pageInfo, loading, load } = useListadoMovimientos(correccionesApi, page, { cuenta: cuentaFiltro, desde, hasta });
+  const { rows, pageInfo, loading, load } = useListadoMovimientos(correccionesApi, page, { cuenta: cuentaFiltro, desde, hasta, orden });
 
   React.useEffect(() => {
     Promise.all([api.list(UIDS.cuenta, { pageSize: 200, sort: 'name:ASC' }), listarMovimientos()])
@@ -77,7 +78,7 @@ const CorreccionesPage = () => {
     setCorregido('');
     setType('');
     setAmount('');
-    setDate(hoy());
+    setDate(ahoraLocal());
     setDescription('');
     setCuenta('');
     listarMovimientos().then(setMovimientos).catch(() => undefined);
@@ -97,7 +98,7 @@ const CorreccionesPage = () => {
         type,
         cuenta,
         amount: Number(amount),
-        date: new Date(`${date}T00:00:00`).toISOString(),
+        date: isoLocal(date),
         description: description.trim() || null,
       });
       toggleNotification({ type: 'success', message: 'Rectificación guardada' });
@@ -132,6 +133,7 @@ const CorreccionesPage = () => {
           {/* mrando //necesito un max de fecha para "Desde" y "Hasta" por defecto */}
           <DateInput label="Desde" date={desde} setDate={filtrar(setDesde)} required={false} />
           <DateInput label="Hasta" date={hasta} setDate={filtrar(setHasta)} required={false} />
+          <Select label="Orden" value={orden} onChange={(v) => { setOrden(v === 'asc' ? 'asc' : 'desc'); setPage(1); }} options={ORDENES} />
         </Flex>
         {loading ? (
           <Page.Loading />
@@ -183,7 +185,7 @@ const CorreccionesPage = () => {
           options={cuentas.map((c) => ({ value: c.documentId, label: c.name }))}
         />
         <AmountInput amount={amount} onChange={setAmount} required />
-        <DateInput date={date} setDate={setDate} required/>
+        <DateTimeInput date={date} setDate={setDate} required/>
         <TextMultiline label="Descripción" value={description} onChange={setDescription} />
       </FormModal>
 

@@ -2,12 +2,12 @@ import * as React from 'react';
 import { Button, Flex, IconButton, Table, Tbody, Td, Th, Thead, Tr, Typography } from '@strapi/design-system';
 import { ChevronDown, ChevronUp, Download, Eye } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { UIDS, errMsg, useApi, useReporteMovimientosApi } from '../api';
-import type { Doc, Page as PageInfo } from '../api';
+import { ORDENES, UIDS, errMsg, useApi, useReporteMovimientosApi } from '../api';
+import type { Doc, OrdenListado, Page as PageInfo } from '../api';
+import { fechaHora as fecha } from '../components/Date';
 import { DateInput, Pager, Select, ViewModal, TextMultiline } from '../components';
 import { LockStatus } from '../components/LockStatus';
 
-const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-AR') : '-');
 const money = (v: unknown) =>
   v === null || v === undefined ? '' : `$ ${Number(v).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 const usuario = (u?: Doc) =>
@@ -73,6 +73,7 @@ const MovimientosReportePage = () => {
   const [cuenta, setCuenta] = React.useState('');
   const [desde, setDesde] = React.useState('');
   const [hasta, setHasta] = React.useState('');
+  const [orden, setOrden] = React.useState<OrdenListado>('desc');
   const [expandido, setExpandido] = React.useState<Set<string>>(new Set());
   const [viewing, setViewing] = React.useState<Doc | null>(null);
   const [exporting, setExporting] = React.useState(false);
@@ -80,7 +81,7 @@ const MovimientosReportePage = () => {
   const load = React.useCallback(async () => {
     setLoading(true);
     try {
-      const res = await reporte.list({ cuenta: cuenta === TODAS ? '' : cuenta, desde, hasta }, page);
+      const res = await reporte.list({ cuenta: cuenta === TODAS ? '' : cuenta, desde, hasta, orden }, page);
       setRows(res.results);
       setPageInfo(res.pagination);
       setExpandido(new Set());
@@ -90,7 +91,7 @@ const MovimientosReportePage = () => {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, cuenta, desde, hasta]);
+  }, [page, cuenta, desde, hasta, orden]);
 
   React.useEffect(() => {
     load();
@@ -112,7 +113,7 @@ const MovimientosReportePage = () => {
   const exportar = async () => {
     setExporting(true);
     try {
-      const blob = await reporte.exportar({ cuenta: cuenta === TODAS ? '' : cuenta, desde, hasta });
+      const blob = await reporte.exportar({ cuenta: cuenta === TODAS ? '' : cuenta, desde, hasta, orden });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -155,6 +156,7 @@ const MovimientosReportePage = () => {
           {/* mrando //necesito un max de fecha para "Desde" y "Hasta" por defecto */}
           <DateInput label="Desde" date={desde} setDate={filtrar(setDesde)} required={false} />
           <DateInput label="Hasta" date={hasta} setDate={filtrar(setHasta)} required={false} />
+          <Select label="Orden" value={orden} onChange={(v) => { setOrden(v === 'asc' ? 'asc' : 'desc'); setPage(1); }} options={ORDENES} />
         </Flex>
         {loading ? (
           <Page.Loading />

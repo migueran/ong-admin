@@ -161,7 +161,7 @@ export function listadoDetalle(uid: string, page: number, populate: object, filt
       } : {}),
       ...(!fechaMovimiento && fecha ? { date: fecha } : {}),
     },
-    orderBy: fechaMovimiento ? { movimiento: { date: 'desc' } } : { date: 'desc' },
+    orderBy: fechaMovimiento ? { movimiento: { date: filtros.orden ?? 'desc' } } : { date: filtros.orden ?? 'desc' },
     populate: {
       ...populate,
       movimiento: {

@@ -43,6 +43,9 @@ const designSystem = {
   Flex: passthrough,
 };
 const icons = { Eye: icon, Pencil: icon, Trash: icon, Lock: icon, Plus: icon, ChevronDown: icon, ChevronUp: icon, Download: icon };
+const { fechaHora, fechaHoraInput } = loadComponent(path.join(__dirname, 'Date.tsx'), {
+  '@strapi/design-system': designSystem,
+});
 const { DataTable } = loadComponent(path.join(__dirname, 'DataTable.tsx'), {
   '@strapi/design-system': designSystem,
   '@strapi/icons': icons,
@@ -179,11 +182,11 @@ test('tablas, formularios y detalles muestran la fecha correspondiente', () => {
       },
     }, fakeReact).default;
     renderToStaticMarkup(page());
-    const expected = new Date(isCorrection ? doc.date : doc.movimiento.date).toLocaleDateString('es-AR');
+    const expected = fechaHora(isCorrection ? doc.date : doc.movimiento.date);
     assert.equal(table.rows[0].cells[0], expected, file);
     assert.equal(view.fields.find(([label]) => label === 'Fecha')[1], expected, file);
     if (file === 'RecibosPage' || file === 'EspontaneosPage') {
-      assert.match(view.title, new RegExp(expected), file);
+      assert.ok(view.title.includes(expected), file);
     }
   }
 });
@@ -192,10 +195,11 @@ test('edición de recibo usa la fecha del movimiento y respeta el bloqueo', asyn
   const previousTZ = process.env.TZ;
   process.env.TZ = 'America/Argentina/Buenos_Aires';
   try {
+    const sinCambio = fechaHoraInput('2026-02-02T02:30:00.000Z');
     for (const [blocked, date, expectedDate] of [
-      [false, '2026-02-01', undefined],
-      [false, '2026-02-03', '2026-02-03T03:00:00.000Z'],
-      [true, '2026-02-03', '2026-02-03T03:00:00.000Z'],
+      [false, sinCambio, undefined],
+      [false, '2026-02-03T00:00:00', '2026-02-03T03:00:00.000Z'],
+      [true, '2026-02-03T00:00:00', '2026-02-03T03:00:00.000Z'],
     ]) {
       const doc = {
         documentId: 'recibo', date: '2024-01-01T03:00:00.000Z', bloqueado: !blocked,
@@ -213,7 +217,7 @@ test('edición de recibo usa la fecha del movimiento y respeta el bloqueo', asyn
         ...React, useEffect: () => {},
         useState: (initial) => {
           const current = index++;
-          const values = { 2: doc, 11: date, 12: ' nueva ', 13: { nroComprobante: ' R2 ' } };
+          const values = { 2: doc, 12: date, 13: ' nueva ', 14: { nroComprobante: ' R2 ' } };
           return [current in values ? values[current] : initial, (value) => { setters[current] = value; }];
         },
       };
@@ -221,7 +225,7 @@ test('edición de recibo usa la fecha del movimiento y respeta el bloqueo', asyn
         get: (_, name) => {
           if (name === 'DataTable') return (props) => { table = props; return null; };
           if (name === 'FormModal') return (props) => { modal = props; return React.createElement('div', null, props.children); };
-          if (['DateInput', 'TextMultiline', 'Text'].includes(name)) return (props) => {
+          if (['DateInput', 'DateTimeInput', 'TextMultiline', 'Text'].includes(name)) return (props) => {
             if (!['Desde', 'Hasta'].includes(props.label)) fields.push([name, props]);
             return null;
           };
@@ -249,10 +253,10 @@ test('edición de recibo usa la fecha del movimiento y respeta el bloqueo', asyn
       }, fakeReact).default;
       renderToStaticMarkup(page());
       table.onEdit(doc);
-      assert.equal(setters[11], '2026-02-01');
-      assert.equal(setters[12], 'antes');
-      assert.deepEqual(setters[13], { nroComprobante: 'R1' });
-      assert.equal(table.rows[0].cells[0], new Date(doc.movimiento.date).toLocaleDateString('es-AR'));
+      assert.equal(setters[12], sinCambio);
+      assert.equal(setters[13], 'antes');
+      assert.deepEqual(setters[14], { nroComprobante: 'R1' });
+      assert.equal(table.rows[0].cells[0], fechaHora(doc.movimiento.date));
       assert.equal(table.getLockStatus(doc), blocked);
       assert.equal(modal.disabled, blocked);
       assert.equal(alert, blocked);
@@ -281,7 +285,8 @@ test('edición de espontáneo usa la fecha local del movimiento y envía solo ca
       documentId: 'esp', description: 'antes', aportante: 'Ana',
       movimiento: { date: '2026-02-02T02:30:00.000Z', bloqueado: false, cuenta: { name: 'Cuenta' } },
     };
-    for (const [date, expected] of [['2026-02-01', undefined], ['2026-02-03', '2026-02-03T03:00:00.000Z']]) {
+    const sinCambio = fechaHoraInput('2026-02-02T02:30:00.000Z');
+    for (const [date, expected] of [[sinCambio, undefined], ['2026-02-03T00:00:00', '2026-02-03T03:00:00.000Z']]) {
       let index = 0;
       const setters = [];
       const fields = [];
@@ -292,7 +297,7 @@ test('edición de espontáneo usa la fecha local del movimiento y envía solo ca
         ...React, useEffect: () => {},
         useState: (initial) => {
           const current = index++;
-          const values = { 2: doc, 11: date, 12: ' nueva ', 13: { aportante: ' Luis ' } };
+          const values = { 2: doc, 12: date, 13: ' nueva ', 14: { aportante: ' Luis ' } };
           return [current in values ? values[current] : initial, (value) => { setters[current] = value; }];
         },
       };
@@ -300,7 +305,7 @@ test('edición de espontáneo usa la fecha local del movimiento y envía solo ca
         get: (_, name) => {
           if (name === 'DataTable') return (props) => { table = props; return null; };
           if (name === 'FormModal') return (props) => { modal = props; return React.createElement('div', null, props.children); };
-          if (['DateInput', 'TextMultiline', 'Text', 'Select'].includes(name)) return (props) => { fields.push([name, props]); return null; };
+          if (['DateInput', 'DateTimeInput', 'TextMultiline', 'Text', 'Select'].includes(name)) return (props) => { fields.push([name, props]); return null; };
           return passthrough;
         },
       });
@@ -322,9 +327,9 @@ test('edición de espontáneo usa la fecha local del movimiento y envía solo ca
       }, fakeReact).default;
       renderToStaticMarkup(page());
       table.onEdit(doc);
-      assert.equal(setters[11], '2026-02-01');
-      assert.equal(setters[12], 'antes');
-      assert.deepEqual(setters[13], { aportante: 'Ana' });
+      assert.equal(setters[12], sinCambio);
+      assert.equal(setters[13], 'antes');
+      assert.deepEqual(setters[14], { aportante: 'Ana' });
       assert.equal(table.rows[0].cells[1], 'Ana');
       assert.equal(fields.find(([name, p]) => name === 'Text' && p.label === 'Cuenta')[1].disabled, true);
       assert.equal(fields.some(([, p]) => p.label === 'Grupo'), false);
@@ -348,7 +353,7 @@ test('el formulario de espontáneo bloqueado deshabilita todos sus campos editab
   const components = new Proxy({}, {
     get: (_, name) => {
       if (name === 'FormModal') return (props) => { modal = props; return React.createElement('div', null, props.children); };
-      if (['DateInput', 'TextMultiline', 'Text'].includes(name)) return (props) => {
+      if (['DateInput', 'DateTimeInput', 'TextMultiline', 'Text'].includes(name)) return (props) => {
         if (!['Desde', 'Hasta'].includes(props.label)) fields.push(props);
         return null;
       };
@@ -378,10 +383,11 @@ test('edición de pago usa la fecha del movimiento y proveedores existentes, y r
   const previousTZ = process.env.TZ;
   process.env.TZ = 'America/Argentina/Buenos_Aires';
   try {
+    const sinCambio = fechaHoraInput('2026-02-02T02:30:00.000Z');
     for (const [blocked, date, expectedDate] of [
-      [false, '2026-02-01', undefined],
-      [false, '2026-02-03', '2026-02-03T03:00:00.000Z'],
-      [true, '2026-02-03', '2026-02-03T03:00:00.000Z'],
+      [false, sinCambio, undefined],
+      [false, '2026-02-03T00:00:00', '2026-02-03T03:00:00.000Z'],
+      [true, '2026-02-03T00:00:00', '2026-02-03T03:00:00.000Z'],
     ]) {
       const doc = {
         documentId: 'pago', date: '2024-01-01T03:00:00.000Z', bloqueado: !blocked,
@@ -401,7 +407,7 @@ test('edición de pago usa la fecha del movimiento y proveedores existentes, y r
           const current = index++;
           const values = {
             1: [], 3: doc, 8: 'prov',
-            15: date, 16: ' F2 ', 17: ' nuevo ',
+            16: date, 17: ' F2 ', 18: ' nuevo ',
           };
           return [current in values ? values[current] : initial, (value) => { setters[current] = value; }];
         },
@@ -410,8 +416,8 @@ test('edición de pago usa la fecha del movimiento y proveedores existentes, y r
         get: (_, name) => {
           if (name === 'DataTable') return (props) => { table = props; return null; };
           if (name === 'FormModal') return (props) => { modal = props; return React.createElement('div', null, props.children); };
-          if (['DateInput', 'TextMultiline', 'Text', 'Select'].includes(name)) return (props) => {
-            if (!['Desde', 'Hasta'].includes(props.label) && !(name === 'Select' && props.label === 'Cuenta')) {
+          if (['DateInput', 'DateTimeInput', 'TextMultiline', 'Text', 'Select'].includes(name)) return (props) => {
+            if (!['Desde', 'Hasta', 'Orden'].includes(props.label) && !(name === 'Select' && props.label === 'Cuenta')) {
               fields.push([name, props]);
             }
             return null;
@@ -441,10 +447,10 @@ test('edición de pago usa la fecha del movimiento y proveedores existentes, y r
       renderToStaticMarkup(page());
       table.onEdit(doc);
       assert.equal(setters[8], 'prov');
-      assert.equal(setters[15], '2026-02-01');
-      assert.equal(setters[16], 'F1');
-      assert.equal(setters[17], 'antes');
-      assert.equal(table.rows[0].cells[0], new Date(doc.movimiento.date).toLocaleDateString('es-AR'));
+      assert.equal(setters[16], sinCambio);
+      assert.equal(setters[17], 'F1');
+      assert.equal(setters[18], 'antes');
+      assert.equal(table.rows[0].cells[0], fechaHora(doc.movimiento.date));
       assert.equal(table.getLockStatus(doc), blocked);
       assert.equal(modal.disabled, blocked);
       assert.equal(alert, blocked);
@@ -484,8 +490,8 @@ test('el modal de aporte usa el bloqueo del movimiento para deshabilitar todos l
     const components = new Proxy({}, {
       get: (_, name) => {
         if (name === 'FormModal') return (props) => { modal = props; return React.createElement('div', null, props.children); };
-        if (['DateInput', 'Select', 'TextMultiline'].includes(name)) {
-          return (props) => { if (!['Desde', 'Hasta', 'Cuenta'].includes(props.label)) inputs.push(props); return null; };
+        if (['DateInput', 'DateTimeInput', 'Select', 'TextMultiline'].includes(name)) {
+          return (props) => { if (!['Desde', 'Hasta', 'Cuenta', 'Orden'].includes(props.label)) inputs.push(props); return null; };
         }
         return passthrough;
       },
@@ -561,7 +567,7 @@ test(`el reporte muestra el icono del movimiento ${blocked ? 'bloqueado' : 'desb
     bloqueado: blocked, detalle: { date: '2024-01-01T12:00:00.000Z', bloqueado: !blocked, description: 'Mensual', grupo: { name: 'Grupo' } },
   };
   let index = 0;
-  const state = { 0: [movement], 3: false, 8: new Set(['mov']), 9: movement };
+  const state = { 0: [movement], 3: false, 9: new Set(['mov']), 10: movement };
   const fakeReact = {
     ...React,
     useEffect: () => {},
@@ -597,7 +603,7 @@ test(`el reporte muestra el icono del movimiento ${blocked ? 'bloqueado' : 'desb
   assert.equal(fields.find(([label]) => label === 'Movimiento bloqueado')[1], blocked ? 'Sí' : 'No');
   assert.equal(fields.find(([label]) => label === 'Bloqueado')[1], blocked ? 'Sí' : 'No');
   assert.equal(fields.find(([label]) => label === 'Fecha del documento')[1],
-    new Date(origen === 'Corrección' ? movement.detalle.date : movement.date).toLocaleDateString('es-AR'));
+    fechaHora(origen === 'Corrección' ? movement.detalle.date : movement.date));
 });
 }
 }
@@ -642,9 +648,10 @@ test('la tabla, detalle y edición usan la fecha del movimiento asociado', async
             grupo: { documentId: 'grupo' },
           };
           const calls = [];
+          const sinCambio = fechaHoraInput('2026-02-02T02:30:00.000Z');
           for (const [date, expected] of [
-            ['2026-02-01', undefined],
-            ['2026-02-03', '2026-02-03T03:00:00.000Z'],
+            [sinCambio, undefined],
+            ['2026-02-03T00:00:00', '2026-02-03T03:00:00.000Z'],
           ]) {
             let index = 0;
             let modal;
@@ -653,7 +660,7 @@ test('la tabla, detalle y edición usan la fecha del movimiento asociado', async
               useEffect: () => {},
               useState: (initial) => {
                 const current = index++;
-                const values = { 3: doc, 12: date, 13: 'texto', 14: { grupo: 'grupo' } };
+                const values = { 3: doc, 13: date, 14: 'texto', 15: { grupo: 'grupo' } };
                 return [current in values ? values[current] : initial, () => {}];
               },
             };
@@ -710,11 +717,12 @@ test('la tabla, detalle y edición usan la fecha del movimiento asociado', async
         },
       }, fakeReact).default;
       renderToStaticMarkup(page());
-      assert.equal(tableProps.rows[0].cells[0], '1/2/2026');
-      assert.equal(viewProps.fields.find(([label]) => label === 'Fecha')[1], '1/2/2026');
-      assert.equal(viewProps.title, 'Aporte 1/2/2026');
+      const mostrada = fechaHora(doc.movimiento.date);
+      assert.equal(tableProps.rows[0].cells[0], mostrada);
+      assert.equal(viewProps.fields.find(([label]) => label === 'Fecha')[1], mostrada);
+      assert.equal(viewProps.title, `Aporte ${mostrada}`);
       tableProps.onEdit(doc);
-      assert.equal(setters[12], '2026-02-01');
+      assert.equal(setters[13], fechaHoraInput(doc.movimiento.date));
       await assertSaving();
     } finally {
       if (previousTZ === undefined) delete process.env.TZ;
