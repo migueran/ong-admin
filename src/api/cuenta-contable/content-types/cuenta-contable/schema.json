@@ -1,0 +1,42 @@
+{
+  "kind": "collectionType",
+  "collectionName": "cuentas_contables",
+  "info": {
+    "singularName": "cuenta-contable",
+    "pluralName": "cuentas-contables",
+    "displayName": "Cuenta contable"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": { "type": "string", "required": true, "unique": true },
+    "nombre": { "type": "string", "required": true },
+    "parent": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::cuenta-contable.cuenta-contable",
+      "inversedBy": "children"
+    },
+    "children": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::cuenta-contable.cuenta-contable",
+      "mappedBy": "parent"
+    },
+    "level": { "type": "integer" },
+    "naturaleza": {
+      "type": "enumeration",
+      "enum": ["DEUDORA", "ACREEDORA"],
+      "required": true
+    },
+    "typeCuenta": {
+      "type": "enumeration",
+      "enum": ["ACTIVO", "PASIVO", "PATRIMONIO", "INGRESO", "EGRESO"],
+      "required": true
+    },
+    "isAttributable": { "type": "boolean", "default": false },
+    "bloqueado": { "type": "boolean", "default": false },
+    "currency": { "type": "enumeration", "enum": ["ARS", "USD"], "required": true }
+  }
+}
