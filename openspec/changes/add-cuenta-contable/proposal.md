@@ -25,4 +25,8 @@ El plan de cuentas está definido en `openspec/specs/database.md` y en el overvi
 - Código: `src/api/cuenta-contable/`, middleware de documentos en `src/index.ts` (o un módulo que ese archivo invoque), `src/admin/app.tsx`, `src/admin/api.ts` y `src/admin/pages/CuentasContablesPage.tsx`.
 - Base de datos: tabla nueva y relación self de Strapi. No hay migración de filas existentes.
 - API: CRUD del content-type vía content-manager del panel. No se agregan rutas admin propias ni se cambia la content-api de `cuenta`.
-- Fuera de alcance: asociar `Movimiento` a `CuentaContable`, sembrar el plan de ejemplo, balance por cuenta contable, y cualquier cambio de la `Cuenta` de caja o banco.
+- Fuera de alcance: 
+  - asociar `Movimiento` a `CuentaContable`, sembrar el plan de ejemplo, balance por cuenta contable, y cualquier cambio de la `Cuenta` de caja o banco.
+  - que la edicion de movimientos edite tambien el valor cuentaContable
+  - que el alta de dtaos agregue una cuentaContable.
+
