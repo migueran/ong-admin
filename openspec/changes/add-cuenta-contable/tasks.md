@@ -7,7 +7,7 @@
 
 ## 2. Validación del árbol
 
-- [ ] 2.1 Extraer `src/api/cuenta-contable/validar.ts` y delegarlo desde `strapi.documents.use` en `src/index.ts` para create, update y delete de ese UID. Verificar que una escritura por content-manager pasa por esa función y que el middleware escribe `level` calculado antes de continuar.
+- [x] 2.1 Extraer `src/api/cuenta-contable/validar.ts` y delegarlo desde `strapi.documents.use` en `src/index.ts` para create, update y delete de ese UID. Verificar que una escritura por content-manager pasa por esa función y que el middleware escribe `level` calculado antes de continuar.
 - [ ] 2.2 Cubrir los tests mínimos con un `strapi` falso: raíz ignora el nivel enviado y guarda 1; hijo válido hereda tipo y moneda y continúa el código; hijo de cuenta imputable se rechaza; baja con hijos se rechaza; edición de cuenta bloqueada se rechaza. Verificar que `node --test` de ese archivo pasa.
 - [ ] 2.3 Cubrir el resto de rechazos de la spec `cuenta-contable`: enum inválido, código duplicado o mal formado, ciclo, baja y uso como padre de una cuenta bloqueada, cambio de tipo, moneda o código con hijos, reparent que rompe el código de un descendiente, reparent válido que recalcula el nivel de la rama, y baja de una hoja no bloqueada. Verificar que esos tests pasan y que la bandera interna evita revalidar los updates de nivel.
 

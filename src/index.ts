@@ -1,5 +1,6 @@
 import type { Core } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
+import { CUENTA_CONTABLE, validarCuentaContable } from './api/cuenta-contable/validar';
 import { assertEditable, assertEsUltimo, bajaInternaActiva, eliminarMovimiento, MOVIMIENTO } from './utils/movimientos';
 
 const { ValidationError } = errors;
@@ -70,6 +71,9 @@ export default {
 
     strapi.documents.use(async (context, next) => {
       const { uid, action, params } = context as any;
+      if (uid === CUENTA_CONTABLE && ['create', 'update', 'delete'].includes(action)) {
+        return validarCuentaContable(strapi, context, next);
+      }
       if (uid === MOVIMIENTO && action === 'delete' && !bajaInternaActiva()) {
         throw new ValidationError('Los movimientos no pueden eliminarse');
       }

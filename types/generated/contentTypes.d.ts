@@ -608,6 +608,58 @@ export interface ApiCorreccionCorreccion extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiCuentaContableCuentaContable
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'cuentas_contables';
+  info: {
+    displayName: 'Cuenta contable';
+    pluralName: 'cuentas-contables';
+    singularName: 'cuenta-contable';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    bloqueado: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    children: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::cuenta-contable.cuenta-contable'
+    >;
+    codigo: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    currency: Schema.Attribute.Enumeration<['ARS', 'USD']> &
+      Schema.Attribute.Required;
+    isAttributable: Schema.Attribute.Boolean &
+      Schema.Attribute.DefaultTo<false>;
+    level: Schema.Attribute.Integer;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::cuenta-contable.cuenta-contable'
+    > &
+      Schema.Attribute.Private;
+    naturaleza: Schema.Attribute.Enumeration<['DEUDORA', 'ACREEDORA']> &
+      Schema.Attribute.Required;
+    nombre: Schema.Attribute.String & Schema.Attribute.Required;
+    parent: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::cuenta-contable.cuenta-contable'
+    >;
+    publishedAt: Schema.Attribute.DateTime;
+    typeCuenta: Schema.Attribute.Enumeration<
+      ['ACTIVO', 'PASIVO', 'PATRIMONIO', 'INGRESO', 'EGRESO']
+    > &
+      Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface ApiCuentaCuenta extends Struct.CollectionTypeSchema {
   collectionName: 'cuentas';
   info: {
@@ -1410,6 +1462,7 @@ declare module '@strapi/strapi' {
       'api::audit-log.audit-log': ApiAuditLogAuditLog;
       'api::banco.banco': ApiBancoBanco;
       'api::correccion.correccion': ApiCorreccionCorreccion;
+      'api::cuenta-contable.cuenta-contable': ApiCuentaContableCuentaContable;
       'api::cuenta.cuenta': ApiCuentaCuenta;
       'api::espontaneo.espontaneo': ApiEspontaneoEspontaneo;
       'api::grupo.grupo': ApiGrupoGrupo;
