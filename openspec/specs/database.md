@@ -116,7 +116,7 @@ export enum TipoCuentaContable {
     id: number;
     codigo: string;
     nombre: string;
-    parentId: CuentaContable['id'] | null;
+    parent: string | null; // documentId de CuentaContable
     level: number;
     naturaleza: TipoNaturaleza;
     typeCuenta: TipoCuentaContable;
@@ -132,7 +132,7 @@ export enum TipoCuentaContable {
         int id PK
         varchar codigo
         varchar nombre
-        int parent_id FK
+        string parent_document_id FK "documentId"
         int level
         varchar naturaleza "enum: DEUDORA | ACREEDORA"
         varchar type_cuenta "enum: ACTIVO | PASIVO | PATRIMONIO | INGRESO | EGRESO"
@@ -140,7 +140,7 @@ export enum TipoCuentaContable {
         boolean bloqueado "default false"
         varchar currency "enum: ARS | USD"
       }
-      CUENTACONTABLE ||--o{ CUENTACONTABLE : "parent_id"
+      CUENTACONTABLE ||--o{ CUENTACONTABLE : "parent por documentId"
 ```
 ### Movimiento
 - **Model:**

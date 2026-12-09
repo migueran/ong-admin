@@ -3,7 +3,7 @@
 ## 1. Content-type
 
 - [x] 1.1 Crear `src/api/cuenta-contable/` con schema `cuentas_contables`, `draftAndPublish: false`, UID `api::cuenta-contable.cuenta-contable`, y controller, router y service core. Verificar que el schema declara `codigo` único, `nombre`, `parent` manyToOne con `children` oneToMany, `level`, `naturaleza`, `typeCuenta`, `isAttributable` default false, `bloqueado` default false y `currency`, sin `parentId` numérico.
-- [ ] 1.2 Actualizar la sección CuentaContable de `openspec/specs/database.md` para describir `parent` por `documentId` en lugar de `parentId` numérico. Verificar que el resto del modelo documentado no cambia y que `Movimiento.cuenta` sigue apuntando a `Cuenta`.
+- [x] 1.2 Actualizar la sección CuentaContable de `openspec/specs/database.md` para describir `parent` por `documentId` en lugar de `parentId` numérico. Verificar que el resto del modelo documentado no cambia y que `Movimiento.cuenta` sigue apuntando a `Cuenta`.
 
 ## 2. Validación del árbol
 
