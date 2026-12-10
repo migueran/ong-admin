@@ -5,6 +5,7 @@ export const UIDS = {
   grupo: 'api::grupo.grupo',
   socio: 'api::socio.socio',
   user: 'plugin::users-permissions.user',
+  cuentaContable: 'api::cuenta-contable.cuenta-contable',
   proveedor: 'api::proveedor.proveedor',
   pago: 'api::pago.pago',
   correccion: 'api::correccion.correccion',
@@ -144,6 +145,39 @@ export type AreaValue = { id: string; name: string; description: string };
 export const emptyArea = (): AreaValue => ({ id: '', name: '', description: '' });
 
 export const areaListParams = (page: number): Params => ({ page, sort: 'name:ASC' });
+
+export const cuentaContableListParams = (page: number): Params => ({
+  page,
+  pageSize: 200,
+  'populate[0]': 'parent',
+});
+
+export function buildCuentaContablePayload(input: {
+  codigo: string;
+  nombre: string;
+  parentDocumentId: string;
+  naturaleza: string;
+  typeCuenta: string;
+  currency: string;
+  isAttributable: boolean;
+  bloqueado: boolean;
+}) {
+  const codigo = input.codigo.trim();
+  const nombre = input.nombre.trim();
+  if (!codigo) throw new Error('El código es obligatorio');
+  if (!nombre) throw new Error('El nombre es obligatorio');
+
+  return {
+    codigo,
+    nombre,
+    parent: connect(input.parentDocumentId || undefined),
+    naturaleza: input.naturaleza,
+    typeCuenta: input.typeCuenta,
+    currency: input.currency,
+    isAttributable: input.isAttributable,
+    bloqueado: input.bloqueado,
+  };
+}
 
 export function buildAreaPayload(name: string, description: string) {
   const normalizedName = name.trim();

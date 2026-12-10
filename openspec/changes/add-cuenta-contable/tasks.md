@@ -13,8 +13,8 @@
 
 ## 3. Página de tesorería
 
-- [ ] 3.1 Agregar `UIDS.cuentaContable`, `buildCuentaContablePayload` y los parámetros de listado en `src/admin/api.ts`. Verificar en `src/admin/api.test.js` que el payload no envía `level`, conecta el padre por `documentId` y rechaza un nombre vacío.
-- [ ] 3.2 Crear `CuentasContablesPage` y registrarla en `src/admin/app.tsx` como `tesoreria/cuentas-contables` con etiqueta "Plan de cuentas". Verificar que el listado carga todas las páginas, ordena el árbol con cada padre antes que sus hijos, el formulario no edita `level`, la fila bloqueada no ofrece editar ni eliminar, el selector excluye la cuenta, sus descendientes, bloqueadas e imputables, y un rechazo del servidor deja el modal abierto con el error.
+- [x] 3.1 Agregar `UIDS.cuentaContable`, `buildCuentaContablePayload` y los parámetros de listado en `src/admin/api.ts`. Verificar en `src/admin/api.test.js` que el payload no envía `level`, conecta el padre por `documentId` y rechaza un nombre vacío.
+- [x] 3.2 Crear `CuentasContablesPage` y registrarla en `src/admin/app.tsx` como `tesoreria/cuentas-contables` con etiqueta "Plan de cuentas". Verificar que el listado carga todas las páginas, ordena el árbol con cada padre antes que sus hijos, el formulario no edita `level`, la fila bloqueada no ofrece editar ni eliminar, el selector excluye la cuenta, sus descendientes, bloqueadas e imputables, y un rechazo del servidor deja el modal abierto con el error.
 
 ## 4. Integración
 

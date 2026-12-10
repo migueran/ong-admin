@@ -14,6 +14,13 @@ export default {
       Component: () => import('./pages/MovimientosReportePage'),
     });
     app.addMenuLink({
+      to: 'tesoreria/cuentas-contables',
+      icon: Book,
+      intlLabel: { id: 'ong.menu.cuentas-contables', defaultMessage: 'Plan de cuentas' },
+      permissions: [],
+      Component: () => import('./pages/cuentasContablesPage'),
+    });
+    app.addMenuLink({
       to: 'organizacion/socios',
       icon: User,
       intlLabel: { id: 'ong.menu.socios', defaultMessage: 'Socios' },
