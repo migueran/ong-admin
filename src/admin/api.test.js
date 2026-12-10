@@ -27,6 +27,51 @@ test('el listado envía página y filtros opcionales a la ruta existente', async
   assert.equal(calls[1], '/recibos?page=1');
 });
 
+test('el payload de cuenta contable conecta el padre por documentId y no envía level', () => {
+  const apiModule = loadAdminApi({});
+  assert.equal(apiModule.UIDS.cuentaContable, 'api::cuenta-contable.cuenta-contable');
+  assert.deepEqual(apiModule.cuentaContableListParams(2), {
+    page: 2,
+    pageSize: 200,
+    'populate[0]': 'parent',
+  });
+
+  const payload = apiModule.buildCuentaContablePayload({
+    codigo: ' 1.2 ',
+    nombre: ' Caja ',
+    parentDocumentId: 'cuenta-padre',
+    naturaleza: 'DEUDORA',
+    typeCuenta: 'ACTIVO',
+    currency: 'ARS',
+    isAttributable: true,
+    bloqueado: false,
+  });
+  assert.deepEqual(payload, {
+    codigo: '1.2',
+    nombre: 'Caja',
+    parent: { set: [{ documentId: 'cuenta-padre' }] },
+    naturaleza: 'DEUDORA',
+    typeCuenta: 'ACTIVO',
+    currency: 'ARS',
+    isAttributable: true,
+    bloqueado: false,
+  });
+  assert.equal(Object.hasOwn(payload, 'level'), false);
+  assert.throws(
+    () => apiModule.buildCuentaContablePayload({
+      codigo: '1',
+      nombre: '  ',
+      parentDocumentId: '',
+      naturaleza: 'DEUDORA',
+      typeCuenta: 'ACTIVO',
+      currency: 'ARS',
+      isAttributable: false,
+      bloqueado: false,
+    }),
+    /El nombre es obligatorio/
+  );
+});
+
 test('el listado de áreas incluye la página solicitada y el orden ascendente por nombre', async () => {
   const calls = [];
   const apiModule = loadAdminApi({

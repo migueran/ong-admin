@@ -6,7 +6,7 @@ import { ORDENES, UIDS, errMsg, useApi, useReporteMovimientosApi } from '../api'
 import type { Doc, OrdenListado, Page as PageInfo } from '../api';
 import { fechaHora as fecha } from '../components/Date';
 import { DateInput, Pager, Select, ViewModal, TextMultiline } from '../components';
-import { LockStatus } from '../components/LockStatus';
+import { LockStatus } from '../components/data-table/LockStatus';
 
 const money = (v: unknown) =>
   v === null || v === undefined ? '' : `$ ${Number(v).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;

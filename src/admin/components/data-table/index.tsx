@@ -12,10 +12,10 @@ import {
 } from '@strapi/design-system';
 import { Eye, Pencil, Trash } from '@strapi/icons';
 import type { Doc} from '../../api';
-import { LockStatus } from '../../components/LockStatus';
+import { LockStatus } from './LockStatus';
 
 export const DataTable = ({
-  headers,
+headers,
   rows,
   onEdit,
   onDelete,

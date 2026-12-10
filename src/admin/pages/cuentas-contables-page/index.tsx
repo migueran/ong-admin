@@ -10,9 +10,7 @@ import {
   useApi,
 } from '../../api';
 import type { Doc } from '../../api';
-import { ConfirmDelete, FormModal, Select, Text } from '../../components';
-import { DataTable } from './DataTable';
-
+import { ConfirmDelete, DataTable, FormModal, Select, Text } from '../../components';
 
 const SIN_PADRE = '__sin_padre__';
 const NATURALEZAS = ['DEUDORA', 'ACREEDORA'];

@@ -43,10 +43,10 @@ const designSystem = {
   Flex: passthrough,
 };
 const icons = { Eye: icon, Pencil: icon, Trash: icon, Lock: icon, Plus: icon, ChevronDown: icon, ChevronUp: icon, Download: icon };
-const { fechaHora, fechaHoraInput } = loadComponent(path.join(__dirname, 'Date.tsx'), {
+const { fechaHora, fechaHoraInput } = loadComponent(path.join(__dirname, '..', 'Date.tsx'), {
   '@strapi/design-system': designSystem,
 });
-const { DataTable } = loadComponent(path.join(__dirname, 'DataTable.tsx'), {
+const { DataTable } = loadComponent(path.join(__dirname, '..', 'DataTable.tsx'), {
   '@strapi/design-system': designSystem,
   '@strapi/icons': icons,
 });

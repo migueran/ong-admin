@@ -18,7 +18,7 @@ export default {
       icon: Book,
       intlLabel: { id: 'ong.menu.cuentas-contables', defaultMessage: 'Plan de cuentas' },
       permissions: [],
-      Component: () => import('./pages/cuentasContablesPage'),
+      Component: () => import('./pages/cuentas-contables-page'),
     });
     app.addMenuLink({
       to: 'organizacion/socios',
