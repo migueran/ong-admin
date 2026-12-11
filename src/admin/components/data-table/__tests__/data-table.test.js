@@ -15,9 +15,9 @@ function loadComponent(file, modules, react = React) {
   new Function('require', 'module', 'exports', code)(
     (name) => {
       if (name === 'react') return react;
-      if (name === '../components/Date') return loadComponent(path.join(__dirname, 'Date.tsx'), { '@strapi/design-system': designSystem }, react);
-      if (name === './LockStatus' || name === '../components/LockStatus') {
-        return loadComponent(path.join(__dirname, 'LockStatus.tsx'), { '@strapi/design-system': designSystem }, react);
+      if (name === '../components/Date') return loadComponent(path.join(__dirname, '../..', 'Date.tsx'), { '@strapi/design-system': designSystem }, react);
+      if (name === './LockStatus' || name === '../components/data-table/LockStatus') {
+        return loadComponent(path.join(__dirname, '..', 'LockStatus.tsx'), { '@strapi/design-system': designSystem }, react);
       }
       if (name in modules) return modules[name];
       throw new Error(`Unexpected import: ${name}`);
@@ -43,10 +43,10 @@ const designSystem = {
   Flex: passthrough,
 };
 const icons = { Eye: icon, Pencil: icon, Trash: icon, Lock: icon, Plus: icon, ChevronDown: icon, ChevronUp: icon, Download: icon };
-const { fechaHora, fechaHoraInput } = loadComponent(path.join(__dirname, '..', 'Date.tsx'), {
+const { fechaHora, fechaHoraInput } = loadComponent(path.join(__dirname, '../..', 'Date.tsx'), {
   '@strapi/design-system': designSystem,
 });
-const { DataTable } = loadComponent(path.join(__dirname, '..', 'DataTable.tsx'), {
+const { DataTable } = loadComponent(path.join(__dirname, '../', 'index.tsx'), {
   '@strapi/design-system': designSystem,
   '@strapi/icons': icons,
 });
@@ -107,7 +107,7 @@ test('recibos, pagos y espontáneos muestran el bloqueo del movimiento y protege
           return passthrough;
         },
       });
-      const page = loadComponent(path.join(__dirname, `../pages/${file}.tsx`), {
+      const page = loadComponent(path.join(__dirname, `../../../pages/${file}.tsx`), {
         '@strapi/design-system': {
           ...designSystem, Button: passthrough,
           Alert: ({ children }) => { alert = String(children).includes('bloqueado'); return null; },
@@ -164,7 +164,7 @@ test('tablas, formularios y detalles muestran la fecha correspondiente', () => {
         return passthrough;
       },
     });
-    const page = loadComponent(path.join(__dirname, `../pages/${file}.tsx`), {
+    const page = loadComponent(path.join(__dirname, `../../../pages/${file}.tsx`), {
       '@strapi/design-system': { ...designSystem, Alert: passthrough, Button: passthrough },
       '@strapi/icons': icons,
       '@strapi/strapi/admin': {
@@ -232,7 +232,7 @@ test('edición de recibo usa la fecha del movimiento y respeta el bloqueo', asyn
           return passthrough;
         },
       });
-      const page = loadComponent(path.join(__dirname, '../pages/RecibosPage.tsx'), {
+      const page = loadComponent(path.join(__dirname, '../../../pages/RecibosPage.tsx'), {
         '@strapi/design-system': {
           ...designSystem, Button: passthrough,
           Alert: ({ children }) => { alert = String(children).includes('bloqueado'); return null; },
@@ -309,7 +309,7 @@ test('edición de espontáneo usa la fecha local del movimiento y envía solo ca
           return passthrough;
         },
       });
-      const page = loadComponent(path.join(__dirname, '../pages/EspontaneosPage.tsx'), {
+      const page = loadComponent(path.join(__dirname, '../../../pages/EspontaneosPage.tsx'), {
         '@strapi/design-system': { ...designSystem, Alert: passthrough, Button: passthrough },
         '@strapi/icons': icons,
         '@strapi/strapi/admin': {
@@ -360,7 +360,7 @@ test('el formulario de espontáneo bloqueado deshabilita todos sus campos editab
       return passthrough;
     },
   });
-  const page = loadComponent(path.join(__dirname, '../pages/EspontaneosPage.tsx'), {
+  const page = loadComponent(path.join(__dirname, '../../../pages/EspontaneosPage.tsx'), {
     '@strapi/design-system': { ...designSystem, Alert: passthrough, Button: passthrough },
     '@strapi/icons': icons,
     '@strapi/strapi/admin': {
@@ -425,7 +425,7 @@ test('edición de pago usa la fecha del movimiento y proveedores existentes, y r
           return passthrough;
         },
       });
-      const page = loadComponent(path.join(__dirname, '../pages/PagosPage.tsx'), {
+      const page = loadComponent(path.join(__dirname, '../../../pages/PagosPage.tsx'), {
         '@strapi/design-system': {
           ...designSystem, Button: passthrough,
           Alert: ({ children }) => { alert = String(children).includes('bloqueado'); return null; },
@@ -496,7 +496,7 @@ test('el modal de aporte usa el bloqueo del movimiento para deshabilitar todos l
         return passthrough;
       },
     });
-    const page = loadComponent(path.join(__dirname, '../pages/AportesPage.tsx'), {
+    const page = loadComponent(path.join(__dirname, '../../../pages/AportesPage.tsx'), {
       '@strapi/design-system': {
         ...designSystem,
         Alert: ({ children }) => { alert = String(children).includes('bloqueado'); return null; },
@@ -530,7 +530,7 @@ test('la página de aportes muestra el indicador sin conectar una acción de blo
       ? (props) => { tableProps = props; return null; }
       : passthrough,
   });
-  const page = loadComponent(path.join(__dirname, '../pages/AportesPage.tsx'), {
+  const page = loadComponent(path.join(__dirname, '../../../pages/AportesPage.tsx'), {
     '@strapi/design-system': { ...designSystem, Alert: passthrough, Button: passthrough },
     '@strapi/icons': icons,
     '@strapi/strapi/admin': {
@@ -583,7 +583,7 @@ test(`el reporte muestra el icono del movimiento ${blocked ? 'bloqueado' : 'desb
       ? (props) => { fields = props.fields; return null; }
       : passthrough,
   });
-  const page = loadComponent(path.join(__dirname, '../pages/MovimientosReportePage.tsx'), {
+  const page = loadComponent(path.join(__dirname, '../../../pages/MovimientosReportePage.tsx'), {
     '@strapi/design-system': { ...designSystem, Button: passthrough },
     '@strapi/icons': icons,
     '@strapi/strapi/admin': {
@@ -669,7 +669,7 @@ test('la tabla, detalle y edición usan la fecha del movimiento asociado', async
                 ? (props) => { modal = props; return null; }
                 : passthrough,
             });
-            const page = loadComponent(path.join(__dirname, '../pages/AportesPage.tsx'), {
+            const page = loadComponent(path.join(__dirname, '../../../pages/AportesPage.tsx'), {
               '@strapi/design-system': { ...designSystem, Alert: passthrough, Button: passthrough },
               '@strapi/icons': icons,
               '@strapi/strapi/admin': {
@@ -702,7 +702,7 @@ test('la tabla, detalle y edición usan la fecha del movimiento asociado', async
           else process.env.TZ = previousTZ;
         }
       };
-      const page = loadComponent(path.join(__dirname, '../pages/AportesPage.tsx'), {
+      const page = loadComponent(path.join(__dirname, '../../../pages/AportesPage.tsx'), {
         '@strapi/design-system': { ...designSystem, Alert: passthrough, Button: passthrough },
         '@strapi/icons': icons,
         '@strapi/strapi/admin': {
