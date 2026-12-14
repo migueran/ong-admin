@@ -42,8 +42,8 @@ Este sistema proporciona herramientas para el cobro de los aportes de las grupo 
   - Crear los dashboards para cargar cada uno de los movimientos posibles.
   - Crear un detalle por movimiento.
   - Crear dashboard para cargar los grupos y Socios.
-  - Crear dashboard para cargar obtener un balance por cuenta.
 - **etapa 2**
+  - Crear dashboard para cargar obtener un balance por cuenta.
   - agregar agenda de eventos.
   - agregar stock de libros.
   - crear los endpoints necesarios para alimentar un Frontoffice.
