@@ -1,7 +1,7 @@
 import {
   Flex,
 } from '@strapi/design-system';
-import type { AreaValue, Doc, GrupoValue } from '../api';
+import type { AreaValue, Doc } from '../api';
 import { NUEVO } from '../api';
 import { Select } from './Select';
 import { Text } from './Text';

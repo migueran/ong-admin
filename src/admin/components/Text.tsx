@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Field, Textarea, TextInput } from '@strapi/design-system';
+import { Field, TextInput } from '@strapi/design-system';
 
 export const Text = ({
   label,
@@ -18,10 +18,6 @@ export const Text = ({
 }) => (
   <Field.Root width="100%" required={required}>
     <Field.Label>{label}</Field.Label>
-    {/* {multiline ? (
-      <Textarea disabled={disabled} value={value} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)} />
-    ) : ( */}
     <TextInput disabled={disabled} type={type} value={value} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)} />
-    {/* )} */}
   </Field.Root>
 );

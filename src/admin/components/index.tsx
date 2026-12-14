@@ -4,7 +4,7 @@ import { FormModal } from './FormModal';
 import { Pager } from './Pager';
 import { Select } from './Select';
 import { ViewModal } from './ViewModal';
-import { DataTable } from './DataTable';
+import { DataTable } from './data-table';
 import { ConfirmDelete } from './ConfirmDelete';
 import { Text } from './Text';
 import { TextMultiline } from './TextMultiline';
