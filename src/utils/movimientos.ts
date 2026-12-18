@@ -19,7 +19,7 @@ export type TipoMovimiento = 'DEBE' | 'HABER';
 export const POPULATE_MOVIMIENTO_AUDIT = {
   cuenta: true,
   user: {
-    fields: ['id', 'firstname', 'lastname', 'email'] as ('id' | 'firstname' | 'lastname' | 'email')[],
+    fields: ['id', 'firstname', 'lastname'] as ('id' | 'firstname' | 'lastname')[],
   },
 };
 
