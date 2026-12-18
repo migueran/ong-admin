@@ -4,7 +4,7 @@ import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { ORDENES, TODAS, UIDS, errMsg, useApi, useCorreccionesApi, useMovimientosCorregibles } from '../api';
 import type { Doc, OrdenListado } from '../api';
-import { useListadoMovimientos } from '../components/useListadoMovimientos';
+import { useListadoMovimientos } from '../components/utils/useListadoMovimientos';
 import {
   AmountInput,
   DataTable,

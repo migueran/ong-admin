@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useNotification } from '@strapi/strapi/admin';
-import { errMsg } from '../api';
-import type { Doc, FiltrosReporte, Page, useMovimientosApi } from '../api';
+import { errMsg } from '../../api';
+import type { Doc, FiltrosReporte, Page, useMovimientosApi } from '../../api';
 
 type MovimientosApi = ReturnType<typeof useMovimientosApi>;
 

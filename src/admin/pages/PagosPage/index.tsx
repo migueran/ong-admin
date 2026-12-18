@@ -2,11 +2,11 @@ import * as React from 'react';
 import { Alert, Button, Flex } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { NUEVO, ORDENES, TODAS, UIDS, errMsg, useApi, usePagosApi } from '../api';
-import type { Doc, OrdenListado } from '../api';
-import { AmountInput, ConfirmDelete, DataTable, DateInput, DateTimeInput, FormModal, Pager, Select, Text, TextMultiline, ViewModal } from '../components';
-import { useListadoMovimientos } from '../components/useListadoMovimientos';
-import { ahoraLocal, fechaHora, fechaHoraInput, fechaSiCambio, isoLocal } from '../components/Date';
+import { NUEVO, ORDENES, TODAS, UIDS, errMsg, useApi, usePagosApi } from '../../api';
+import type { Doc, OrdenListado } from '../../api';
+import { AmountInput, ConfirmDelete, DataTable, DateInput, DateTimeInput, FormModal, Pager, Select, Text, TextMultiline, ViewModal } from '../../components';
+import { useListadoMovimientos } from '../../components/utils/useListadoMovimientos';
+import { ahoraLocal, fechaHora, fechaHoraInput, fechaSiCambio, isoLocal } from '../../components/Date';
 const money = (v: unknown) => `$ ${Number(v ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 const usuario = (u?: Doc) =>
   u ? [u.firstname, u.lastname].filter(Boolean).join(' ') || u.email || '-' : '-';

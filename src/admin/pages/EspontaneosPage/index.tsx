@@ -2,11 +2,11 @@ import * as React from 'react';
 import { Alert, Button, Flex } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { ORDENES, TODAS, UIDS, errMsg, useApi, useMovimientosApi } from '../api';
-import type { Doc, OrdenListado } from '../api';
-import { AmountInput, DateInput, DateTimeInput, DataTable, FormModal, Pager, Select, ViewModal, Text, TextMultiline } from '../components';
-import { useListadoMovimientos } from '../components/useListadoMovimientos';
-import { ahoraLocal, fechaHora as fecha, fechaHoraInput, fechaSiCambio, isoLocal } from '../components/Date';
+import { ORDENES, TODAS, UIDS, errMsg, useApi, useMovimientosApi } from '../../api';
+import type { Doc, OrdenListado } from '../../api';
+import { AmountInput, DateInput, DateTimeInput, DataTable, FormModal, Pager, Select, ViewModal, Text, TextMultiline } from '../../components';
+import { useListadoMovimientos } from '../../components/utils/useListadoMovimientos';
+import { ahoraLocal, fechaHora as fecha, fechaHoraInput, fechaSiCambio, isoLocal } from '../../components/Date';
 
 type Campo = {
   key: string;
@@ -20,11 +20,11 @@ const usuario = (u?: Doc) =>
   u ? [u.firstname, u.lastname].filter(Boolean).join(' ') || u.email || '-' : '-';
 const valor = (doc: Doc | null | undefined, c: Campo) => doc?.[c.key];
 
-const RecibosPage = () => {
-  const recurso = 'recibos';
-  const titulo = 'Recibos';
-  const singular = 'Recibo';
-  const campos: Campo[] = [{ key: 'nroComprobante', label: 'Nro de comprobante', required: true }];
+const EspontaneosPage = () => {
+  const recurso = 'espontaneos';
+  const titulo = 'Espontaneos';
+  const singular = 'Espontáneo';
+  const campos: Campo[] = [{ key: 'aportante', label: 'Aportante', kind: 'multiline' }];
 
   const api = useApi();
   const movApi = useMovimientosApi(recurso);
@@ -72,7 +72,7 @@ const RecibosPage = () => {
     if (doc !== 'nuevo') {
       setDate(fechaHoraInput(doc.movimiento?.date));
       setDescription(doc.description ?? '');
-      setExtra({ nroComprobante: doc.nroComprobante ?? '' });
+      setExtra({ aportante: doc.aportante ?? '' });
     }
   };
 
@@ -98,10 +98,9 @@ const RecibosPage = () => {
         for (const c of campos) body[c.key] = extra[c.key]?.trim() || null;
         await movApi.registrar(body);
       } else if (editing) {
-        if (!extra.nroComprobante?.trim()) throw new Error('Nro de comprobante es obligatorio');
         await movApi.actualizar(editing.documentId, {
           description: description.trim() || null,
-          nroComprobante: extra.nroComprobante.trim(),
+          aportante: extra.aportante?.trim() || null,
           ...fechaSiCambio(date, editing.movimiento?.date),
         });
       }
@@ -156,12 +155,12 @@ const RecibosPage = () => {
         ) : (
           <>
             <DataTable
-              headers={['Fecha', ...campos.filter((c) => c.kind !== 'multiline').map((c) => c.label), 'Cuenta', 'Monto', 'Usuario']}
+              headers={['Fecha', ...campos.map((c) => c.label), 'Cuenta', 'Monto', 'Usuario']}
               rows={rows.map((doc) => ({
                 doc,
                 cells: [
                   fecha(doc.movimiento?.date),
-                  ...campos.filter((c) => c.kind !== 'multiline').map((c) => valor(doc, c) ?? '-'),
+                  ...campos.map((c) => valor(doc, c) ?? '-'),
                   doc.movimiento?.cuenta?.name ?? '-',
                   money(doc.movimiento?.amount),
                   usuario(doc.movimiento?.user),
@@ -187,18 +186,18 @@ const RecibosPage = () => {
         onClose={() => setEditing(null)}
         onSubmit={save}
       >
-        {bloqueado && <Alert variant="warning">Este recibo está bloqueado y no puede modificarse.</Alert>}
+        {bloqueado && <Alert variant="warning">Este espontáneo está bloqueado y no puede modificarse.</Alert>}
         {esNuevo ? (
           <>
             {campos.map((c) => (
-              <TextMultiline
-                key={c.key}
-                label={c.label}
-                required={c.required}
-                value={extra[c.key] ?? ''}
-                onChange={(v) => setExtra((x) => ({ ...x, [c.key]: v }))}
-              />
-            ))}
+                <TextMultiline
+                  key={c.key}
+                  label={c.label}
+                  required={c.required}
+                  value={extra[c.key] ?? ''}
+                  onChange={(v) => setExtra((x) => ({ ...x, [c.key]: v }))}
+                />
+              ))}
             <Select
               label="Cuenta"
               required
@@ -214,11 +213,10 @@ const RecibosPage = () => {
           editing && (
             <>
               <DateTimeInput date={date} setDate={setDate} required disabled={bloqueado} />
-              <Text label="Nro de comprobante" required disabled={bloqueado} value={extra.nroComprobante ?? ''}
-                onChange={(v) => setExtra((x) => ({ ...x, nroComprobante: v }))} />
+              <TextMultiline label="Aportante" disabled={bloqueado} value={extra.aportante ?? ''} onChange={(v) => setExtra((x) => ({ ...x, aportante: v }))} />
               <TextMultiline label="Descripción" disabled={bloqueado} value={description} onChange={setDescription} />
               {datos(editing)
-                .filter(([k]) => !['Fecha', 'Nro de comprobante', 'Descripción'].includes(k))
+                .filter(([k]) => !['Fecha', 'Aportante', 'Descripción'].includes(k))
                 .map(([k, v]) => (
                   <Text key={k} label={k} disabled value={String(v ?? '-')} onChange={() => undefined} />
                 ))}
@@ -237,4 +235,4 @@ const RecibosPage = () => {
   );
 };
 
-export default RecibosPage;
+export default EspontaneosPage;

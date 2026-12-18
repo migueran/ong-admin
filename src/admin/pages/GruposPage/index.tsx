@@ -2,8 +2,8 @@ import * as React from 'react';
 import { Button } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { UIDS, connect, emptyArea, errMsg, resolveArea, total, useApi, withRollback } from '../api';
-import type { AreaValue, Doc, Page as PageInfo } from '../api';
+import { UIDS, connect, emptyArea, errMsg, resolveArea, total, useApi, withRollback } from '../../api';
+import type { AreaValue, Doc, Page as PageInfo } from '../../api';
 import {
   AreaPicker,
   ConfirmDelete,
@@ -13,7 +13,7 @@ import {
   Pager,
   Text,
   TextMultiline
-} from '../components';
+} from '../../components';
 
 const SIN = '__sin__';
 

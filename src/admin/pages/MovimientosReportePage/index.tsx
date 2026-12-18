@@ -2,11 +2,11 @@ import * as React from 'react';
 import { Button, Flex, IconButton, Table, Tbody, Td, Th, Thead, Tr, Typography } from '@strapi/design-system';
 import { ChevronDown, ChevronUp, Download, Eye } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { ORDENES, UIDS, errMsg, useApi, useReporteMovimientosApi } from '../api';
-import type { Doc, OrdenListado, Page as PageInfo } from '../api';
-import { fechaHora as fecha } from '../components/Date';
-import { DateInput, Pager, Select, ViewModal, TextMultiline } from '../components';
-import { LockStatus } from '../components/data-table/LockStatus';
+import { ORDENES, UIDS, errMsg, useApi, useReporteMovimientosApi } from '../../api';
+import type { Doc, OrdenListado, Page as PageInfo } from '../../api';
+import { fechaHora as fecha } from '../../components/Date';
+import { DateInput, Pager, Select, ViewModal, TextMultiline } from '../../components';
+import { LockStatus } from '../../components/data-table/LockStatus';
 
 const money = (v: unknown) =>
   v === null || v === undefined ? '' : `$ ${Number(v).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;

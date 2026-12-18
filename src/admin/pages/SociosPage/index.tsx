@@ -2,9 +2,9 @@ import * as React from 'react';
 import { Badge, Button, Checkbox, Flex } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { UIDS, connect, emptyGrupo, errMsg, resolveGrupo, total, useApi, withRollback } from '../api';
-import type { Doc, GrupoValue, Page as PageInfo, Params } from '../api';
-import { ConfirmDelete, DataTable, FormModal, GrupoPicker, Pager, Select, Text, TextMultiline } from '../components';
+import { UIDS, connect, emptyGrupo, errMsg, resolveGrupo, total, useApi, withRollback } from '../../api';
+import type { Doc, GrupoValue, Page as PageInfo, Params } from '../../api';
+import { ConfirmDelete, DataTable, FormModal, GrupoPicker, Pager, Select, Text, TextMultiline } from '../../components';
 
 const TODOS = '__todos__';
 const SIN = '__sin__';

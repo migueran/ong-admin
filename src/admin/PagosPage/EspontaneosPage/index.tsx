@@ -2,36 +2,34 @@ import * as React from 'react';
 import { Alert, Button, Flex } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { ORDENES, TODAS, UIDS, errMsg, useApi, useMovimientosApi } from '../api';
-import type { Doc, OrdenListado } from '../api';
-import { AmountInput, DateInput, DateTimeInput, DataTable, FormModal, Pager, Select, ViewModal, Text, TextMultiline } from '../components';
-import { useListadoMovimientos } from '../components/useListadoMovimientos';
-import { ahoraLocal, fechaHora as fecha, fechaHoraInput, fechaSiCambio, isoLocal } from '../components/Date';
+import { ORDENES, TODAS, UIDS, errMsg, useApi, useMovimientosApi } from '../../api';
+import type { Doc, OrdenListado } from '../../api';
+import { AmountInput, DateInput, DateTimeInput, DataTable, FormModal, Pager, Select, ViewModal, Text, TextMultiline } from '../../components';
+import { useListadoMovimientos } from '../../components/utils/useListadoMovimientos';
+import { ahoraLocal, fechaHora as fecha, fechaHoraInput, fechaSiCambio, isoLocal } from '../../components/Date';
 
 type Campo = {
   key: string;
   label: string;
-  kind?: 'text' | 'multiline' | 'grupo';
+  kind?: 'text' | 'multiline';
   required?: boolean;
 };
 
 const money = (v: unknown) => `$ ${Number(v ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 const usuario = (u?: Doc) =>
   u ? [u.firstname, u.lastname].filter(Boolean).join(' ') || u.email || '-' : '-';
-const valor = (doc: Doc | null | undefined, c: Campo) =>
-  c.kind === 'grupo' ? doc?.grupo?.name : doc?.[c.key];
+const valor = (doc: Doc | null | undefined, c: Campo) => doc?.[c.key];
 
-const AportesPage = () => {
-  const recurso = 'aportes';
-  const titulo = 'Aportes';
-  const singular = 'Aporte';
-  const campos: Campo[] = [{ key: 'grupo', label: 'Grupo', kind: 'grupo', required: true }];
+const EspontaneosPage = () => {
+  const recurso = 'espontaneos';
+  const titulo = 'Espontaneos';
+  const singular = 'Espontáneo';
+  const campos: Campo[] = [{ key: 'aportante', label: 'Aportante', kind: 'multiline' }];
 
   const api = useApi();
   const movApi = useMovimientosApi(recurso);
   const { toggleNotification } = useNotification();
   const [page, setPage] = React.useState(1);
-  const [grupos, setGrupos] = React.useState<Doc[]>([]);
   const [cuentas, setCuentas] = React.useState<Doc[]>([]);
 
   const [editing, setEditing] = React.useState<Doc | 'nuevo' | null>(null);
@@ -49,18 +47,11 @@ const AportesPage = () => {
   const [description, setDescription] = React.useState('');
   const [extra, setExtra] = React.useState<Record<string, string>>({});
 
-  const tieneGrupo = campos.some((c) => c.kind === 'grupo');
   const { rows, pageInfo, loading, load } = useListadoMovimientos(movApi, page, { cuenta: cuentaFiltro, desde, hasta, orden });
 
   React.useEffect(() => {
-    Promise.all([
-      api.list(UIDS.cuenta, { pageSize: 200, sort: 'name:ASC' }),
-      tieneGrupo ? api.list(UIDS.grupo, { pageSize: 200, sort: 'name:ASC' }) : Promise.resolve(null),
-    ])
-      .then(([c, g]) => {
-        setCuentas(c.results);
-        if (g) setGrupos(g.results);
-      })
+    api.list(UIDS.cuenta, { pageSize: 200, sort: 'name:ASC' })
+      .then((c) => setCuentas(c.results))
       .catch((e) => toggleNotification({ type: 'danger', message: errMsg(e) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -81,17 +72,14 @@ const AportesPage = () => {
     if (doc !== 'nuevo') {
       setDate(fechaHoraInput(doc.movimiento?.date));
       setDescription(doc.description ?? '');
-      setExtra({ grupo: doc.grupo?.documentId ?? '' });
+      setExtra({ aportante: doc.aportante ?? '' });
     }
   };
 
   const save = async () => {
     if (editing && editing !== 'nuevo' && editing.movimiento?.bloqueado) return;
     if (editing === 'nuevo' && !cuenta) return setError('Elegí una cuenta');
-    if (editing && editing !== 'nuevo') {
-      if (!extra.grupo) return setError('grupo es obligatorio');
-      if (!date) return setError('La fecha es obligatoria');
-    }
+    if (!date) return setError('La fecha es obligatoria');
     setSaving(true);
     setError(null);
     try {
@@ -112,7 +100,7 @@ const AportesPage = () => {
       } else if (editing) {
         await movApi.actualizar(editing.documentId, {
           description: description.trim() || null,
-          grupo: extra.grupo,
+          aportante: extra.aportante?.trim() || null,
           ...fechaSiCambio(date, editing.movimiento?.date),
         });
       }
@@ -167,12 +155,12 @@ const AportesPage = () => {
         ) : (
           <>
             <DataTable
-              headers={['Fecha', ...campos.filter((c) => c.kind !== 'multiline').map((c) => c.label), 'Cuenta', 'Monto', 'Usuario']}
+              headers={['Fecha', ...campos.map((c) => c.label), 'Cuenta', 'Monto', 'Usuario']}
               rows={rows.map((doc) => ({
                 doc,
                 cells: [
                   fecha(doc.movimiento?.date),
-                  ...campos.filter((c) => c.kind !== 'multiline').map((c) => valor(doc, c) ?? '-'),
+                  ...campos.map((c) => valor(doc, c) ?? '-'),
                   doc.movimiento?.cuenta?.name ?? '-',
                   money(doc.movimiento?.amount),
                   usuario(doc.movimiento?.user),
@@ -180,9 +168,9 @@ const AportesPage = () => {
               }))}
               onView={setViewing}
               onEdit={openForm}
+              getLockStatus={(doc) => !!doc.movimiento?.bloqueado}
               showLockStatus
               editBlocked
-              getLockStatus={(doc) => !!doc.movimiento?.bloqueado}
             />
             <Pager page={pageInfo} onChange={setPage} />
           </>
@@ -193,24 +181,15 @@ const AportesPage = () => {
         open={editing !== null}
         title={esNuevo ? `Nuevo ${singular.toLowerCase()}` : `Editar ${singular.toLowerCase()}`}
         saving={saving}
+        disabled={bloqueado}
         error={error}
         onClose={() => setEditing(null)}
         onSubmit={save}
-        disabled={bloqueado}
       >
+        {bloqueado && <Alert variant="warning">Este espontáneo está bloqueado y no puede modificarse.</Alert>}
         {esNuevo ? (
           <>
-            {campos.map((c) =>
-              c.kind === 'grupo' ? (
-                <Select
-                  key={c.key}
-                  label={c.label}
-                  required={c.required}
-                  value={extra[c.key] ?? ''}
-                  onChange={(v) => setExtra((x) => ({ ...x, [c.key]: v }))}
-                  options={grupos.map((g) => ({ value: g.documentId, label: g.name }))}
-                />
-              ) : (
+            {campos.map((c) => (
                 <TextMultiline
                   key={c.key}
                   label={c.label}
@@ -218,8 +197,7 @@ const AportesPage = () => {
                   value={extra[c.key] ?? ''}
                   onChange={(v) => setExtra((x) => ({ ...x, [c.key]: v }))}
                 />
-              )
-            )}
+              ))}
             <Select
               label="Cuenta"
               required
@@ -234,21 +212,14 @@ const AportesPage = () => {
         ) : (
           editing && (
             <>
-              {bloqueado && (
-                <Alert variant="warning" closeLabel="Cerrar" onClose={() => undefined}>
-                  Este aporte está bloqueado y no puede modificarse. Debe crear una rectificación para modificarlo.
-                </Alert>
-              )}
               <DateTimeInput date={date} setDate={setDate} required disabled={bloqueado} />
-              <Select
-                label="Grupo"
-                required
-                disabled={bloqueado}
-                value={extra.grupo ?? ''}
-                onChange={(v) => setExtra((x) => ({ ...x, grupo: v }))}
-                options={grupos.map((g) => ({ value: g.documentId, label: g.name }))}
-              />
+              <TextMultiline label="Aportante" disabled={bloqueado} value={extra.aportante ?? ''} onChange={(v) => setExtra((x) => ({ ...x, aportante: v }))} />
               <TextMultiline label="Descripción" disabled={bloqueado} value={description} onChange={setDescription} />
+              {datos(editing)
+                .filter(([k]) => !['Fecha', 'Aportante', 'Descripción'].includes(k))
+                .map(([k, v]) => (
+                  <Text key={k} label={k} disabled value={String(v ?? '-')} onChange={() => undefined} />
+                ))}
             </>
           )
         )}
@@ -264,4 +235,4 @@ const AportesPage = () => {
   );
 };
 
-export default AportesPage;
+export default EspontaneosPage;
