@@ -15,7 +15,11 @@ function loadComponent(file, modules, react = React) {
   new Function('require', 'module', 'exports', code)(
     (name) => {
       if (name === 'react') return react;
-      if (name === '../components/Date' || name === '../../components/Date') return loadComponent(path.join(__dirname, '../..', 'Date.tsx'), { '@strapi/design-system': designSystem }, react);
+      if (
+        name === '../components/Date' ||
+        name === '../../components/Date' ||
+        name === '../../../components/Date'
+      ) return loadComponent(path.join(__dirname, '../..', 'Date.tsx'), { '@strapi/design-system': designSystem }, react);
       if (name === './LockStatus' || name === '../../components/data-table/LockStatus') {
         return loadComponent(path.join(__dirname, '..', 'LockStatus.tsx'), { '@strapi/design-system': designSystem }, react);
       }
@@ -488,7 +492,8 @@ test('el modal de aporte usa el bloqueo del movimiento para deshabilitar todos l
     const fakeReact = {
       ...React,
       useEffect: () => {},
-      useState: (initial) => [index++ === 2 ? doc : initial, () => {}],
+      useCallback: (fn) => fn,
+      useState: (initial) => [index++ === 8 ? doc : initial, () => {}],
     };
     const inputs = [];
     let modal;
@@ -629,9 +634,10 @@ test('la tabla, detalle y edición usan la fecha del movimiento asociado', async
       const fakeReact = {
         ...React,
         useEffect: () => {},
+        useCallback: (fn) => fn,
         useState: (initial) => {
           const current = index++;
-          return [current === 7 ? doc : initial, (value) => { setters[current] = value; }];
+          return [current === 5 ? doc : initial, (value) => { setters[current] = value; }];
         },
       };
       let tableProps;
@@ -664,9 +670,13 @@ test('la tabla, detalle y edición usan la fecha del movimiento asociado', async
             const fakeReact = {
               ...React,
               useEffect: () => {},
+              useCallback: (fn) => fn,
               useState: (initial) => {
                 const current = index++;
-                const values = { 2: doc, 14: date, 15: 'texto', 16: { grupo: 'grupo' } };
+                const values = {
+                  8: doc,
+                  9: { cuentaId: '', grupoId: 'grupo', amount: '', date, description: 'texto' },
+                };
                 return [current in values ? values[current] : initial, () => {}];
               },
             };
@@ -728,7 +738,7 @@ test('la tabla, detalle y edición usan la fecha del movimiento asociado', async
       assert.equal(viewProps.fields.find(([label]) => label === 'Fecha')[1], mostrada);
       assert.equal(viewProps.title, `Aporte ${mostrada}`);
       tableProps.onEdit(doc);
-      assert.equal(setters[14], fechaHoraInput(doc.movimiento.date));
+      assert.equal(setters[9].date, fechaHoraInput(doc.movimiento.date));
       await assertSaving();
     } finally {
       if (previousTZ === undefined) delete process.env.TZ;
