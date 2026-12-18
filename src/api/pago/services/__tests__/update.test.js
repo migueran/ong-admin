@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { validate } = require('@strapi/utils');
 const pagoFactory = require('../../../../../dist/src/api/pago/services/pago.js').default;
 const auditFactory = require('../../../../../dist/src/api/audit-log/services/audit-log.js').default;
 const { setGlobalStrapi, PAGO_UID, MOVIMIENTO_UID, PROVEEDOR_UID } = require('./harness.js');
@@ -18,6 +19,7 @@ function setup(t, options = {}) {
   const updates = [];
   const entries = [];
   const strapi = {
+    config: { get: (_key, fallback) => fallback },
     contentType: (uid) => ({ kind: 'collectionType', uid }),
     db: {
       transaction: async (fn) => {
@@ -40,6 +42,7 @@ function setup(t, options = {}) {
         findOne: async ({ populate }) => {
           assert.equal(populate.proveedor, true);
           assert.equal(populate.movimiento.populate.cuenta, true);
+          if (options.validatePopulate) await options.validatePopulate(populate);
           return options.missing ? null : structuredClone({ ...detail, movimiento: options.noMovement ? null : movement });
         },
         update: async ({ data }) => {
@@ -68,6 +71,36 @@ function setup(t, options = {}) {
   setGlobalStrapi(t, strapi);
   return { service: pagoFactory({ strapi }), updates, entries, state: () => ({ detail, movement }) };
 }
+
+test('la actualización usa una consulta de auditoría aceptada por Strapi', async (t) => {
+  let consultasValidadas = 0;
+  const { service, entries } = setup(t, {
+    validatePopulate: async (populate) => {
+      const schemas = {
+        [PAGO_UID]: require('../../../pago/content-types/pago/schema.json'),
+        [MOVIMIENTO_UID]: require('../../../movimiento/content-types/movimiento/schema.json'),
+        [PROVEEDOR_UID]: require('../../../proveedor/content-types/proveedor/schema.json'),
+        'api::cuenta.cuenta': require('../../../cuenta/content-types/cuenta/schema.json'),
+        'admin::user': require('@strapi/admin/strapi-server').contentTypes.user.schema,
+      };
+      const context = { schema: schemas[PAGO_UID], getModel: (uid) => schemas[uid] };
+      const validations = {
+        sort: ['nonAttributesOperators', 'dynamicZones', 'morphRelations'],
+        field: ['scalarAttributes'],
+        filters: ['nonAttributesOperators', 'dynamicZones', 'morphRelations'],
+        populate: ['nonAttributesOperators'],
+      };
+      await validate.validators.validatePopulate(context, populate, validations);
+      consultasValidadas++;
+    },
+  });
+  const result = await service.update({
+    documentId: 'pago', data: { description: 'actualizado' }, user: { id: 17 },
+  });
+  assert.equal(result.description, 'actualizado');
+  assert.equal(entries.length, 1);
+  assert.equal(consultasValidadas, 2);
+});
 
 test('actualiza los campos permitidos y audita snapshots completos de pago y movimiento', async (t) => {
   const { service, updates, entries } = setup(t);
