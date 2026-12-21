@@ -6,126 +6,44 @@ import { NUEVO, ORDENES, TODAS, UIDS, errMsg, useApi, usePagosApi } from '../../
 import type { Doc, OrdenListado } from '../../api';
 import { AmountInput, ConfirmDelete, DataTable, DateInput, DateTimeInput, FormModal, Pager, Select, Text, TextMultiline, ViewModal } from '../../components';
 import { useListadoMovimientos } from '../../components/utils/useListadoMovimientos';
-import { ahoraLocal, fechaHora, fechaHoraInput, fechaSiCambio, isoLocal } from '../../components/Date';
+import { fechaHora } from '../../components/Date';
+import { usePagoForm } from './utils/usePagoForm';
 const money = (v: unknown) => `$ ${Number(v ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 const usuario = (u?: Doc) =>
   u ? [u.firstname, u.lastname].filter(Boolean).join(' ') || u.email || '-' : '-';
-
-const emptyProveedor = { name: '', cuit: '', domicilio: '', mail: '', phone: '', description: '' };
-type ProveedorNuevo = typeof emptyProveedor;
 
 const PagosPage = () => {
   const api = useApi();
   const pagosApi = usePagosApi();
   const { toggleNotification } = useNotification();
   const [page, setPage] = React.useState(1);
-  const [proveedores, setProveedores] = React.useState<Doc[]>([]);
-  const [cuentas, setCuentas] = React.useState<Doc[]>([]);
-
-  const [editing, setEditing] = React.useState<Doc | 'nuevo' | null>(null);
-  const [saving, setSaving] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
   const [toDelete, setToDelete] = React.useState<Doc | null>(null);
   const [viewing, setViewing] = React.useState<Doc | null>(null);
-
-  const [proveedor, setProveedor] = React.useState('');
-  const [nuevoProv, setNuevoProv] = React.useState<ProveedorNuevo>(emptyProveedor);
-  const [cuenta, setCuenta] = React.useState('');
   const [cuentaFiltro, setCuentaFiltro] = React.useState('');
   const [desde, setDesde] = React.useState('');
   const [hasta, setHasta] = React.useState('');
   const [orden, setOrden] = React.useState<OrdenListado>('desc');
-  const [amount, setAmount] = React.useState('');
-  const [date, setDate] = React.useState(ahoraLocal());
-  const [nroComprobante, setNroComprobante] = React.useState('');
-  const [description, setDescription] = React.useState('');
 
   const { rows, pageInfo, loading, load } = useListadoMovimientos(pagosApi, page, { cuenta: cuentaFiltro, desde, hasta, orden });
-
-  React.useEffect(() => {
-    Promise.all([
-      api.list(UIDS.proveedor, { pageSize: 200, sort: 'name:ASC' }),
-      api.list(UIDS.cuenta, { pageSize: 200, sort: 'name:ASC' }),
-    ])
-      .then(([p, c]) => {
-        setProveedores(p.results);
-        setCuentas(c.results);
-      })
-      .catch((e) => toggleNotification({ type: 'danger', message: errMsg(e) }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const {
+    proveedores,
+    cuentas,
+    editing,
+    esNuevo,
+    bloqueado,
+    values,
+    setField,
+    setProveedorField,
+    saving,
+    error,
+    openForm,
+    closeForm,
+    save,
+  } = usePagoForm(pagosApi, load);
 
   const filtrar = (set: (v: string) => void) => (v: string) => {
     set(v);
     setPage(1);
-  };
-
-  const openForm = (doc: Doc | 'nuevo') => {
-    setEditing(doc);
-    setError(null);
-    setProveedor('');
-    setNuevoProv(emptyProveedor);
-    setAmount('');
-    setDate(ahoraLocal());
-    setNroComprobante('');
-    setDescription('');
-    setCuenta(doc === 'nuevo' ? '' : doc.movimiento?.cuenta?.documentId ?? '');
-    if (doc !== 'nuevo') {
-      setProveedor(doc.proveedor?.documentId ?? '');
-      setDate(fechaHoraInput(doc.movimiento?.date));
-      setNroComprobante(doc.nroComprobante ?? '');
-      setDescription(doc.description ?? '');
-    }
-  };
-
-  const setProv = (campo: keyof ProveedorNuevo) => (v: string) => setNuevoProv((p) => ({ ...p, [campo]: v }));
-
-  const save = async () => {
-    if (editing && editing !== 'nuevo' && editing.movimiento?.bloqueado) return;
-    if (editing === 'nuevo' && !cuenta) return setError('Elegí una cuenta');
-    setSaving(true);
-    setError(null);
-    try {
-      if (editing === 'nuevo') {
-        if (!proveedor) throw new Error('Elegí un proveedor o creá uno nuevo');
-        if (proveedor === NUEVO && !nuevoProv.name.trim()) throw new Error('El nombre del proveedor nuevo es obligatorio');
-        if (!(Number(amount) > 0)) throw new Error('El monto debe ser mayor a cero');
-        if (!nroComprobante.trim()) throw new Error('El nro de comprobante es obligatorio');
-        if (!date) throw new Error('La fecha es obligatoria');
-        const body: Record<string, unknown> = {
-          cuenta,
-          amount: Number(amount),
-          date: isoLocal(date),
-          nroComprobante: nroComprobante.trim(),
-          description: description.trim() || null,
-        };
-        if (proveedor === NUEVO) {
-          body.proveedorNuevo = Object.fromEntries(
-            Object.entries(nuevoProv).map(([k, v]) => [k, v.trim() || null])
-          );
-        } else body.proveedor = proveedor;
-        await pagosApi.registrar(body);
-        const nuevos = await api.list(UIDS.proveedor, { pageSize: 200, sort: 'name:ASC' });
-        setProveedores(nuevos.results);
-      } else if (editing) {
-        if (!proveedor || proveedor === NUEVO) throw new Error('Elegí un proveedor existente');
-        if (!nroComprobante.trim()) throw new Error('El nro de comprobante es obligatorio');
-        if (!date) throw new Error('La fecha es obligatoria');
-        await pagosApi.actualizar(editing.documentId, {
-          proveedor,
-          nroComprobante: nroComprobante.trim(),
-          description: description.trim() || null,
-          ...fechaSiCambio(date, editing.movimiento?.date),
-        });
-      }
-      toggleNotification({ type: 'success', message: 'Pago guardado' });
-      setEditing(null);
-      await load();
-    } catch (e) {
-      setError(errMsg(e));
-    } finally {
-      setSaving(false);
-    }
   };
 
   const confirmDelete = async () => {
@@ -210,7 +128,7 @@ const PagosPage = () => {
         saving={saving}
         disabled={bloqueado}
         error={error}
-        onClose={() => setEditing(null)}
+        onClose={closeForm}
         onSubmit={save}
       >
         {bloqueado && <Alert variant="warning">Este pago está bloqueado y no puede modificarse.</Alert>}
@@ -219,43 +137,43 @@ const PagosPage = () => {
             <Select
               label="Proveedor"
               required
-              value={proveedor}
-              onChange={setProveedor}
+              value={values.proveedorId}
+              onChange={(v) => setField('proveedorId', v)}
               options={[
                 ...proveedores.map((p) => ({ value: p.documentId, label: p.name })),
                 { value: NUEVO, label: '➕ Crear proveedor nuevo…' },
               ]}
             />
-            {proveedor === NUEVO && (
+            {values.proveedorId === NUEVO && (
               <>
-                <Text label="Nombre del proveedor nuevo" required value={nuevoProv.name} onChange={setProv('name')} />
-                <Text label="CUIT" value={nuevoProv.cuit} onChange={setProv('cuit')} />
-                <Text label="Domicilio" value={nuevoProv.domicilio} onChange={setProv('domicilio')} />
-                <Text label="Mail" value={nuevoProv.mail} onChange={setProv('mail')} />
-                <Text label="Teléfono" value={nuevoProv.phone} onChange={setProv('phone')} />
-                {/* <Text label="Descripción" multiline value={nuevoProv.description} onChange={setProv('description')} /> */}
-                <TextMultiline label="Descripción" value={nuevoProv.description} onChange={setProv('description')} />
+                <Text label="Nombre del proveedor nuevo" required value={values.nuevoProveedor.name} onChange={(v) => setProveedorField('name', v)} />
+                <Text label="CUIT" value={values.nuevoProveedor.cuit} onChange={(v) => setProveedorField('cuit', v)} />
+                <Text label="Domicilio" value={values.nuevoProveedor.domicilio} onChange={(v) => setProveedorField('domicilio', v)} />
+                <Text label="Mail" value={values.nuevoProveedor.mail} onChange={(v) => setProveedorField('mail', v)} />
+                <Text label="Teléfono" value={values.nuevoProveedor.phone} onChange={(v) => setProveedorField('phone', v)} />
+                {/* <Text label="Descripción" multiline value={values.nuevoProveedor.description} onChange={(v) => setProveedorField('description', v)} /> */}
+                <TextMultiline label="Descripción" value={values.nuevoProveedor.description} onChange={(v) => setProveedorField('description', v)} />
               </>
             )}
           </>
         )}
         {esNuevo ? (
           <>
-            <Select label="Cuenta" required value={cuenta} onChange={setCuenta} options={cuentaOptions} />
-            <AmountInput amount={amount} onChange={setAmount} required />
-            <DateTimeInput date={date} setDate={setDate} required/>
-            <Text label="Nro de comprobante" required value={nroComprobante} onChange={setNroComprobante} />
-            <TextMultiline label="Descripción" value={description} onChange={setDescription} />
+            <Select label="Cuenta" required value={values.cuentaId} onChange={(v) => setField('cuentaId', v)} options={cuentaOptions} />
+            <AmountInput amount={values.amount} onChange={(v) => setField('amount', v)} required />
+            <DateTimeInput date={values.date} setDate={(v) => setField('date', v)} required/>
+            <Text label="Nro de comprobante" required value={values.nroComprobante} onChange={(v) => setField('nroComprobante', v)} />
+            <TextMultiline label="Descripción" value={values.description} onChange={(v) => setField('description', v)} />
             {/* <Text label="Descripción" multiline value={description} onChange={setDescription} /> */}
           </>
         ) : (
           editing && (
             <>
-              <Select label="Proveedor" required value={proveedor} onChange={setProveedor} disabled={bloqueado}
+              <Select label="Proveedor" required value={values.proveedorId} onChange={(v) => setField('proveedorId', v)} disabled={bloqueado}
                 options={proveedorOptions} />
-              <DateTimeInput date={date} setDate={setDate} required disabled={bloqueado} />
-              <Text label="Nro de comprobante" required value={nroComprobante} onChange={setNroComprobante} disabled={bloqueado} />
-              <TextMultiline label="Descripción" value={description} onChange={setDescription} disabled={bloqueado} />
+              <DateTimeInput date={values.date} setDate={(v) => setField('date', v)} required disabled={bloqueado} />
+              <Text label="Nro de comprobante" required value={values.nroComprobante} onChange={(v) => setField('nroComprobante', v)} disabled={bloqueado} />
+              <TextMultiline label="Descripción" value={values.description} onChange={(v) => setField('description', v)} disabled={bloqueado} />
               <Text label="Cuenta" disabled value={editing.movimiento?.cuenta?.name ?? '-'} onChange={() => undefined} />
               <Text label="Monto" disabled value={money(editing.movimiento?.amount)} onChange={() => undefined} />
               <Text label="Saldo" disabled value={money(editing.movimiento?.saldo)} onChange={() => undefined} />

@@ -8,10 +8,10 @@
 
 ## 2. Pagos, grupos y socios
 
-- [ ] 2.1 Extraer el formulario de pagos a `usePagoForm`, conservando proveedor existente/nuevo y recargas; verificar payloads de alta y edición, bloqueo y fallos.
-- [ ] 2.2 Extraer el formulario de grupos a `useGrupoForm`; verificar carga de áreas y socios, responsables distintos, guardado de relaciones y rollback ante errores.
-- [ ] 2.3 Extraer el formulario de socios a `useSocioForm`; verificar carga de opciones, filtrado de usuarios, guardado de relaciones, refrescos y rollback ante errores.
-- [ ] 2.4 Adaptar las pruebas afectadas y ejecutar las pruebas focalizadas de pagos, grupos y socios sin depender del orden interno de los hooks.
+- [x] 2.1 Extraer el formulario de pagos a `usePagoForm`, conservando proveedor existente/nuevo y recargas; verificar payloads de alta y edición, bloqueo y fallos.
+- [x] 2.2 Extraer el formulario de grupos a `useGrupoForm`; verificar carga de áreas y socios, responsables distintos, guardado de relaciones y rollback ante errores.
+- [x] 2.3 Extraer el formulario de socios a `useSocioForm`; verificar carga de opciones, filtrado de usuarios, guardado de relaciones, refrescos y rollback ante errores.
+- [x] 2.4 Adaptar las pruebas afectadas y ejecutar las pruebas focalizadas de pagos, grupos y socios sin depender del orden interno de los hooks.
 
 ## 3. Formularios restantes
 
