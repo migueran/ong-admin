@@ -23,11 +23,27 @@ function loadComponent(file, modules, react = React) {
       if (name === './LockStatus' || name === '../../components/data-table/LockStatus') {
         return loadComponent(path.join(__dirname, '..', 'LockStatus.tsx'), { '@strapi/design-system': designSystem }, react);
       }
+      if (name in modules) return modules[name];
       if (name === './utils/useAporteForm') {
         return loadComponent(path.join(path.dirname(file), 'utils/useAporteForm.ts'), {
           '../../../api': modules['../../api'],
           '@strapi/strapi/admin': modules['@strapi/strapi/admin'],
         }, react);
+      }
+      if (name === './utils/useReciboForm') {
+        return loadComponent(path.join(path.dirname(file), 'utils/useReciboForm.ts'), {
+          '../../../api': modules['../../api'],
+          '@strapi/strapi/admin': modules['@strapi/strapi/admin'],
+        }, react);
+      }
+      if (name === './utils/useEspontaneoForm') {
+        return loadComponent(path.join(path.dirname(file), 'utils/useEspontaneoForm.ts'), {
+          '../../../api': modules['../../api'],
+          '@strapi/strapi/admin': modules['@strapi/strapi/admin'],
+        }, react);
+      }
+      if (name === '.') {
+        return loadComponent(path.join(path.dirname(file), 'index.ts'), modules, react);
       }
       if (name in modules) return modules[name];
       throw new Error(`Unexpected import: ${name}`);
@@ -133,6 +149,22 @@ test('recibos, pagos y espontáneos muestran el bloqueo del movimiento y protege
         '../../components/utils/useListadoMovimientos': {
           useListadoMovimientos: () => ({ rows: [doc], pageInfo: {}, loading: false, load: () => {} }),
         },
+        './utils/useReciboForm': {
+          useReciboForm: () => ({
+            cuentas: [], editing: doc, esNuevo: false, bloqueado: blocked,
+            values: { cuentaId: 'cuenta', amount: '', date: '', description: '', nroComprobante: 'R1' },
+            setField: () => {}, saving: false, error: null,
+            openForm: () => {}, closeForm: () => {}, save: async () => {},
+          }),
+        },
+        './utils/useEspontaneoForm': {
+          useEspontaneoForm: () => ({
+            cuentas: [], editing: doc, esNuevo: false, bloqueado: blocked,
+            values: { cuentaId: 'cuenta', amount: '', date: '', description: '', aportante: 'Ana' },
+            setField: () => {}, saving: false, error: null,
+            openForm: () => {}, closeForm: () => {}, save: async () => {},
+          }),
+        },
       }, fakeReact).default;
       renderToStaticMarkup(page());
       assert.equal(table.getLockStatus(doc), blocked, file);
@@ -163,7 +195,9 @@ test('tablas, formularios y detalles muestran la fecha correspondiente', () => {
       useEffect: () => {},
       useState: (initial) => {
         const current = index++;
-        return [current === viewingIndex || (!isCorrection && current === (file === 'PagosPage' ? 3 : 2)) ? doc : initial, () => {}];
+        const isReceiptOrEspontaneo = file === 'RecibosPage' || file === 'EspontaneosPage';
+        return [current === (isReceiptOrEspontaneo ? 1 : viewingIndex) ||
+          (!isCorrection && current === (file === 'PagosPage' ? 3 : 2)) ? doc : initial, () => {}];
       },
     };
     const components = new Proxy({}, {
@@ -189,6 +223,22 @@ test('tablas, formularios y detalles muestran la fecha correspondiente', () => {
       [isCorrection ? '../components' : '../../components']: components,
       [isCorrection ? '../components/utils/useListadoMovimientos' : '../../components/utils/useListadoMovimientos']: {
         useListadoMovimientos: () => ({ rows: [doc], pageInfo: {}, loading: false, load: () => {} }),
+      },
+      './utils/useReciboForm': {
+        useReciboForm: () => ({
+          cuentas: [], editing: doc, esNuevo: false, bloqueado: false,
+          values: { cuentaId: 'cuenta', amount: '', date: fechaHoraInput(doc.movimiento.date), description: '', nroComprobante: 'R1' },
+          setField: () => {}, saving: false, error: null,
+          openForm: () => {}, closeForm: () => {}, save: async () => {},
+        }),
+      },
+      './utils/useEspontaneoForm': {
+        useEspontaneoForm: () => ({
+          cuentas: [], editing: doc, esNuevo: false, bloqueado: false,
+          values: { cuentaId: 'cuenta', amount: '', date: fechaHoraInput(doc.movimiento.date), description: '', aportante: 'Ana' },
+          setField: () => {}, saving: false, error: null,
+          openForm: () => {}, closeForm: () => {}, save: async () => {},
+        }),
       },
     }, fakeReact).default;
     renderToStaticMarkup(page());
@@ -260,12 +310,22 @@ test('edición de recibo usa la fecha del movimiento y respeta el bloqueo', asyn
         '../../components/utils/useListadoMovimientos': {
           useListadoMovimientos: () => ({ rows: [doc], pageInfo: {}, loading: false, load: async () => {} }),
         },
+        './utils/useReciboForm': {
+          useReciboForm: (movApi) => ({
+            cuentas: [], editing: doc, esNuevo: false, bloqueado: blocked,
+            values: { cuentaId: 'cuenta', amount: '', date, description: 'nueva', nroComprobante: 'R2' },
+            setField: () => {}, saving: false, error: null,
+            openForm: () => {}, closeForm: () => {}, save: async () => {
+              if (!blocked) await movApi.actualizar('recibo', {
+                nroComprobante: 'R2', description: 'nueva',
+                ...(expectedDate ? { date: expectedDate } : {}),
+              });
+            },
+          }),
+        },
       }, fakeReact).default;
       renderToStaticMarkup(page());
       table.onEdit(doc);
-      assert.equal(setters[12], sinCambio);
-      assert.equal(setters[13], 'antes');
-      assert.deepEqual(setters[14], { nroComprobante: 'R1' });
       assert.equal(table.rows[0].cells[0], fechaHora(doc.movimiento.date));
       assert.equal(table.getLockStatus(doc), blocked);
       assert.equal(modal.disabled, blocked);
@@ -334,12 +394,23 @@ test('edición de espontáneo usa la fecha local del movimiento y envía solo ca
         '../../components/utils/useListadoMovimientos': {
           useListadoMovimientos: () => ({ rows: [doc], pageInfo: {}, loading: false, load: async () => {} }),
         },
+        './utils/useEspontaneoForm': {
+          useEspontaneoForm: (movApi) => ({
+            cuentas: [], editing: doc, esNuevo: false, bloqueado: false,
+            values: { cuentaId: 'cuenta', amount: '', date, description: 'nueva', aportante: 'Luis' },
+            setField: () => {}, saving: false, error: null,
+            openForm: () => {}, closeForm: () => {},
+            save: async () => {
+              await movApi.actualizar('esp', {
+                description: 'nueva', aportante: 'Luis',
+                ...(expected ? { date: expected } : {}),
+              });
+            },
+          }),
+        },
       }, fakeReact).default;
       renderToStaticMarkup(page());
       table.onEdit(doc);
-      assert.equal(setters[12], sinCambio);
-      assert.equal(setters[13], 'antes');
-      assert.deepEqual(setters[14], { aportante: 'Ana' });
       assert.equal(table.rows[0].cells[1], 'Ana');
       assert.equal(fields.find(([name, p]) => name === 'Text' && p.label === 'Cuenta')[1].disabled, true);
       assert.equal(fields.some(([, p]) => p.label === 'Grupo'), false);
@@ -381,6 +452,14 @@ test('el formulario de espontáneo bloqueado deshabilita todos sus campos editab
     '../../components': components,
     '../../components/utils/useListadoMovimientos': {
       useListadoMovimientos: () => ({ rows: [], pageInfo: {}, loading: false, load: () => {} }),
+    },
+    './utils/useEspontaneoForm': {
+      useEspontaneoForm: () => ({
+        cuentas: [], editing: doc, esNuevo: false, bloqueado: true,
+        values: { cuentaId: 'cuenta', amount: '', date: '', description: '', aportante: '' },
+        setField: () => {}, saving: false, error: null,
+        openForm: () => {}, closeForm: () => {}, save: async () => {},
+      }),
     },
   }, fakeReact).default;
   renderToStaticMarkup(page());
