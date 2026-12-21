@@ -4,16 +4,15 @@ import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import {
   UIDS,
-  buildCuentaContablePayload,
   cuentaContableListParams,
   errMsg,
   useApi,
 } from '../../api';
 import type { Doc } from '../../api';
-import { ordenarCuentas, parentDocumentId, idsDeDescendientes, type CuentaContable } from './utils';
+import { ordenarCuentas, type CuentaContable } from './utils';
+import { useCuentaContableForm } from './utils/useCuentaContableForm';
 import { ConfirmDelete, DataTable, FormModal, Select, Text } from '../../components';
 
-const SIN_PADRE = '__sin_padre__';
 const NATURALEZAS = ['DEUDORA', 'ACREEDORA'];
 const TIPOS_CUENTA = ['ACTIVO', 'PASIVO', 'PATRIMONIO', 'INGRESO', 'EGRESO'];
 const MONEDAS = ['ARS', 'USD'];
@@ -23,17 +22,6 @@ const CuentasContablesPage = () => {
   const { toggleNotification } = useNotification();
   const [cuentas, setCuentas] = React.useState<CuentaContable[]>([]);
   const [loading, setLoading] = React.useState(true);
-  const [editing, setEditing] = React.useState<CuentaContable | 'nueva' | null>(null);
-  const [codigo, setCodigo] = React.useState('');
-  const [nombre, setNombre] = React.useState('');
-  const [parentId, setParentId] = React.useState(SIN_PADRE);
-  const [naturaleza, setNaturaleza] = React.useState('DEUDORA');
-  const [typeCuenta, setTypeCuenta] = React.useState('ACTIVO');
-  const [currency, setCurrency] = React.useState('ARS');
-  const [isAttributable, setIsAttributable] = React.useState(false);
-  const [bloqueado, setBloqueado] = React.useState(false);
-  const [saving, setSaving] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
   const [toDelete, setToDelete] = React.useState<CuentaContable | null>(null);
 
   const load = React.useCallback(async () => {
@@ -61,46 +49,7 @@ const CuentasContablesPage = () => {
     load();
   }, [load]);
 
-  const openForm = (doc: Doc | 'nueva') => {
-    const cuenta = doc === 'nueva' ? null : doc as CuentaContable;
-    setEditing(cuenta ?? 'nueva');
-    setCodigo(cuenta?.codigo ?? '');
-    setNombre(cuenta?.nombre ?? '');
-    setParentId(cuenta ? parentDocumentId(cuenta) ?? SIN_PADRE : SIN_PADRE);
-    setNaturaleza(cuenta?.naturaleza ?? 'DEUDORA');
-    setTypeCuenta(cuenta?.typeCuenta ?? 'ACTIVO');
-    setCurrency(cuenta?.currency ?? 'ARS');
-    setIsAttributable(cuenta?.isAttributable === true);
-    setBloqueado(cuenta?.bloqueado === true);
-    setError(null);
-  };
-
-  const save = async () => {
-    if (!editing) return;
-    setSaving(true);
-    setError(null);
-    try {
-      const body = buildCuentaContablePayload({
-        codigo,
-        nombre,
-        parentDocumentId: parentId === SIN_PADRE ? '' : parentId,
-        naturaleza,
-        typeCuenta,
-        currency,
-        isAttributable,
-        bloqueado,
-      });
-      if (editing === 'nueva') await api.create(UIDS.cuentaContable, body);
-      else await api.update(UIDS.cuentaContable, editing.documentId, body);
-      toggleNotification({ type: 'success', message: 'Cuenta contable guardada' });
-      setEditing(null);
-      await load();
-    } catch (e) {
-      setError(errMsg(e));
-    } finally {
-      setSaving(false);
-    }
-  };
+  const form = useCuentaContableForm(cuentas, load);
 
   const confirmDelete = async () => {
     if (!toDelete) return;
@@ -114,22 +63,7 @@ const CuentasContablesPage = () => {
     }
   };
 
-  const excludedParents = editing && editing !== 'nueva'
-    ? idsDeDescendientes(editing, cuentas)
-    : new Set<string>();
-  const parentOptions = [
-    { value: SIN_PADRE, label: '— Sin padre —' },
-    ...cuentas
-      .filter((cuenta) =>
-        !cuenta.bloqueado &&
-        !cuenta.isAttributable &&
-        !excludedParents.has(cuenta.documentId)
-      )
-      .map((cuenta) => ({
-        value: cuenta.documentId,
-        label: `${cuenta.codigo} — ${cuenta.nombre}`,
-      })),
-  ];
+  const parentOptions = form.parentOptions;
 
   return (
     <Page.Main>
@@ -137,7 +71,7 @@ const CuentasContablesPage = () => {
         title="Plan de cuentas"
         subtitle="Alta, baja y modificación de cuentas contables"
         primaryAction={
-          <Button startIcon={<Plus />} onClick={() => openForm('nueva')}>
+          <Button startIcon={<Plus />} onClick={() => form.openForm('nueva')}>
             Nueva cuenta
           </Button>
         }
@@ -163,7 +97,7 @@ const CuentasContablesPage = () => {
                 cuenta.bloqueado ? 'Sí' : 'No',
               ],
             }))}
-            onEdit={openForm}
+            onEdit={form.openForm}
             onDelete={(doc: Doc) => setToDelete(doc as CuentaContable)}
             canEdit={(doc: Doc) => !doc.bloqueado}
             canDelete={(doc: Doc) => !doc.bloqueado}
@@ -172,41 +106,41 @@ const CuentasContablesPage = () => {
       </Layouts.Content>
 
       <FormModal
-        open={editing !== null}
-        title={editing === 'nueva' ? 'Nueva cuenta contable' : 'Editar cuenta contable'}
-        saving={saving}
-        error={error}
-        onClose={() => setEditing(null)}
-        onSubmit={save}
+        open={form.editing !== null}
+        title={form.editing === 'nueva' ? 'Nueva cuenta contable' : 'Editar cuenta contable'}
+        saving={form.saving}
+        error={form.error}
+        onClose={form.closeForm}
+        onSubmit={form.save}
       >
-        <Text label="Código" required value={codigo} onChange={setCodigo} />
-        <Text label="Nombre" required value={nombre} onChange={setNombre} />
-        <Select label="Padre" value={parentId} onChange={setParentId} options={parentOptions} />
+        <Text label="Código" required value={form.values.codigo} onChange={(value: string) => form.setField('codigo', value)} />
+        <Text label="Nombre" required value={form.values.nombre} onChange={(value: string) => form.setField('nombre', value)} />
+        <Select label="Padre" value={form.values.parentId} onChange={(value: string) => form.setField('parentId', value)} options={parentOptions} />
         <Select
           label="Naturaleza"
           required
-          value={naturaleza}
-          onChange={setNaturaleza}
+          value={form.values.naturaleza}
+          onChange={(value: string) => form.setField('naturaleza', value)}
           options={NATURALEZAS.map((value) => ({ value, label: value }))}
         />
         <Select
           label="Tipo de cuenta"
           required
-          value={typeCuenta}
-          onChange={setTypeCuenta}
+          value={form.values.typeCuenta}
+          onChange={(value: string) => form.setField('typeCuenta', value)}
           options={TIPOS_CUENTA.map((value) => ({ value, label: value }))}
         />
         <Select
           label="Moneda"
           required
-          value={currency}
-          onChange={setCurrency}
+          value={form.values.currency}
+          onChange={(value: string) => form.setField('currency', value)}
           options={MONEDAS.map((value) => ({ value, label: value }))}
         />
-        <Checkbox checked={isAttributable} onCheckedChange={(value: boolean) => setIsAttributable(value === true)}>
+        <Checkbox checked={form.values.isAttributable} onCheckedChange={(value: boolean) => form.setField('isAttributable', value === true)}>
           Imputable
         </Checkbox>
-        <Checkbox checked={bloqueado} onCheckedChange={(value: boolean) => setBloqueado(value === true)}>
+        <Checkbox checked={form.values.bloqueado} onCheckedChange={(value: boolean) => form.setField('bloqueado', value === true)}>
           Bloqueada
         </Checkbox>
       </FormModal>

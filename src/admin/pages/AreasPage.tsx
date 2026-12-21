@@ -2,9 +2,10 @@ import * as React from 'react';
 import { Button } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { UIDS, areaListParams, buildAreaPayload, errMsg, total, useApi } from '../api';
+import { UIDS, areaListParams, errMsg, total, useApi } from '../api';
 import type { Doc, Page as PageInfo } from '../api';
 import { ConfirmDelete, DataTable, FormModal, Pager, Text, TextMultiline } from '../components';
+import { useAreaForm } from './useAreaForm';
 
 const AreasPage = () => {
   const api = useApi();
@@ -14,11 +15,6 @@ const AreasPage = () => {
   const [page, setPage] = React.useState(1);
   const [loading, setLoading] = React.useState(true);
 
-  const [editing, setEditing] = React.useState<Doc | 'nueva' | null>(null);
-  const [name, setName] = React.useState('');
-  const [description, setDescription] = React.useState('');
-  const [saving, setSaving] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
   const [toDelete, setToDelete] = React.useState<Doc | null>(null);
 
   const load = React.useCallback(async () => {
@@ -39,29 +35,7 @@ const AreasPage = () => {
     load();
   }, [load]);
 
-  const openForm = (doc: Doc | 'nueva') => {
-    setEditing(doc);
-    setName(doc === 'nueva' ? '' : doc.name ?? '');
-    setDescription(doc === 'nueva' ? '' : doc.description ?? '');
-    setError(null);
-  };
-
-  const save = async () => {
-    setSaving(true);
-    setError(null);
-    try {
-      const body = buildAreaPayload(name, description);
-      if (editing === 'nueva') await api.create(UIDS.area, body);
-      else if (editing) await api.update(UIDS.area, editing.documentId, body);
-      toggleNotification({ type: 'success', message: 'Área guardada' });
-      setEditing(null);
-      await load();
-    } catch (e) {
-      setError(errMsg(e));
-    } finally {
-      setSaving(false);
-    }
-  };
+  const form = useAreaForm(load);
 
   const askDelete = async (doc: Doc) => {
     try {
@@ -99,7 +73,7 @@ const AreasPage = () => {
         title="Áreas"
         subtitle="Alta, baja y modificación de áreas"
         primaryAction={
-          <Button startIcon={<Plus />} onClick={() => openForm('nueva')}>
+          <Button startIcon={<Plus />} onClick={() => form.openForm('nueva')}>
             Nueva área
           </Button>
         }
@@ -112,7 +86,7 @@ const AreasPage = () => {
             <DataTable
               headers={['Nombre', 'Descripción']}
               rows={rows.map((doc) => ({ doc, cells: [doc.name, doc.description ?? '-'] }))}
-              onEdit={openForm}
+              onEdit={form.openForm}
               onDelete={askDelete}
             />
             <Pager page={pageInfo} onChange={setPage} />
@@ -121,15 +95,15 @@ const AreasPage = () => {
       </Layouts.Content>
 
       <FormModal
-        open={editing !== null}
-        title={editing === 'nueva' ? 'Nueva área' : 'Editar área'}
-        saving={saving}
-        error={error}
-        onClose={() => setEditing(null)}
-        onSubmit={save}
+        open={form.editing !== null}
+        title={form.editing === 'nueva' ? 'Nueva área' : 'Editar área'}
+        saving={form.saving}
+        error={form.error}
+        onClose={form.closeForm}
+        onSubmit={form.save}
       >
-        <Text label="Nombre" required value={name} onChange={setName} />
-        <TextMultiline label="Descripción" value={description} onChange={setDescription} />
+        <Text label="Nombre" required value={form.values.name} onChange={(value: string) => form.setField('name', value)} />
+        <TextMultiline label="Descripción" value={form.values.description} onChange={(value: string) => form.setField('description', value)} />
         {/* <Text label="Descripción" multiline value={description} onChange={setDescription} /> */}
       </FormModal>
 

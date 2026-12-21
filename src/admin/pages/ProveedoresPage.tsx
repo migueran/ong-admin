@@ -5,12 +5,7 @@ import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
 import { UIDS, errMsg, useApi } from '../api';
 import type { Doc, Page as PageInfo } from '../api';
 import { ConfirmDelete, DataTable, FormModal, Pager, ViewModal, Text, TextMultiline } from '../components';
-
-const CAMPOS = ['name', 'cuit', 'domicilio', 'mail', 'phone', 'description'] as const;
-type Form = Record<(typeof CAMPOS)[number], string>;
-
-const fromDoc = (doc?: Doc): Form =>
-  Object.fromEntries(CAMPOS.map((c) => [c, doc?.[c] ?? ''])) as Form;
+import { useProveedorForm } from './useProveedorForm';
 
 const ProveedoresPage = () => {
   const api = useApi();
@@ -20,10 +15,6 @@ const ProveedoresPage = () => {
   const [page, setPage] = React.useState(1);
   const [loading, setLoading] = React.useState(true);
 
-  const [editing, setEditing] = React.useState<Doc | 'nuevo' | null>(null);
-  const [form, setForm] = React.useState<Form>(fromDoc());
-  const [saving, setSaving] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
   const [toDelete, setToDelete] = React.useState<Doc | null>(null);
   const [viewing, setViewing] = React.useState<Doc | null>(null);
 
@@ -45,31 +36,8 @@ const ProveedoresPage = () => {
     load();
   }, [load]);
 
-  const openForm = (doc: Doc | 'nuevo') => {
-    setEditing(doc);
-    setForm(fromDoc(doc === 'nuevo' ? undefined : doc));
-    setError(null);
-  };
-
-  const set = (campo: keyof Form) => (v: string) => setForm((f) => ({ ...f, [campo]: v }));
-
-  const save = async () => {
-    if (!form.name.trim()) return setError('El nombre es obligatorio');
-    setSaving(true);
-    setError(null);
-    try {
-      const body = Object.fromEntries(CAMPOS.map((c) => [c, form[c].trim() || null]));
-      if (editing === 'nuevo') await api.create(UIDS.proveedor, body);
-      else if (editing) await api.update(UIDS.proveedor, editing.documentId, body);
-      toggleNotification({ type: 'success', message: 'Proveedor guardado' });
-      setEditing(null);
-      await load();
-    } catch (e) {
-      setError(errMsg(e));
-    } finally {
-      setSaving(false);
-    }
-  };
+  const form = useProveedorForm(load);
+  const set = form.setField;
 
   const confirmDelete = async () => {
     if (!toDelete) return;
@@ -91,7 +59,7 @@ const ProveedoresPage = () => {
         title="Proveedores"
         subtitle="Alta, baja, lectura y modificación de proveedores"
         primaryAction={
-          <Button startIcon={<Plus />} onClick={() => openForm('nuevo')}>
+          <Button startIcon={<Plus />} onClick={() => form.openForm('nuevo')}>
             Nuevo proveedor
           </Button>
         }
@@ -108,7 +76,7 @@ const ProveedoresPage = () => {
                 cells: [doc.name, doc.cuit ?? '-', doc.mail ?? '-', doc.phone ?? '-'],
               }))}
               onView={setViewing}
-              onEdit={openForm}
+              onEdit={form.openForm}
               onDelete={setToDelete}
             />
             <Pager page={pageInfo} onChange={setPage} />
@@ -117,19 +85,19 @@ const ProveedoresPage = () => {
       </Layouts.Content>
 
       <FormModal
-        open={editing !== null}
-        title={editing === 'nuevo' ? 'Nuevo proveedor' : 'Editar proveedor'}
-        saving={saving}
-        error={error}
-        onClose={() => setEditing(null)}
-        onSubmit={save}
+        open={form.editing !== null}
+        title={form.editing === 'nuevo' ? 'Nuevo proveedor' : 'Editar proveedor'}
+        saving={form.saving}
+        error={form.error}
+        onClose={form.closeForm}
+        onSubmit={form.save}
       >
-        <Text label="Nombre" required value={form.name} onChange={set('name')} />
-        <Text label="CUIT" value={form.cuit} onChange={set('cuit')} />
-        <Text label="Domicilio" value={form.domicilio} onChange={set('domicilio')} />
-        <Text label="Mail" value={form.mail} onChange={set('mail')} />
-        <Text label="Teléfono" value={form.phone} onChange={set('phone')} />
-        <TextMultiline label="Descripción" value={form.description} onChange={set('description')} />
+        <Text label="Nombre" required value={form.values.name} onChange={set('name')} />
+        <Text label="CUIT" value={form.values.cuit} onChange={set('cuit')} />
+        <Text label="Domicilio" value={form.values.domicilio} onChange={set('domicilio')} />
+        <Text label="Mail" value={form.values.mail} onChange={set('mail')} />
+        <Text label="Teléfono" value={form.values.phone} onChange={set('phone')} />
+        <TextMultiline label="Descripción" value={form.values.description} onChange={set('description')} />
         {/* <Text label="Descripción" multiline value={form.description} onChange={set('description')} /> */}
       </FormModal>
 
