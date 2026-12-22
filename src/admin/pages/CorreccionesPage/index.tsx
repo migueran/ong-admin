@@ -2,9 +2,9 @@ import * as React from 'react';
 import { Button, Flex } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page } from '@strapi/strapi/admin';
-import { ORDENES, TODAS, useCorreccionesApi, useMovimientosCorregibles } from '../api';
-import type { Doc, OrdenListado } from '../api';
-import { useListadoMovimientos } from '../components/utils/useListadoMovimientos';
+import { ORDENES, TODAS, useCorreccionesApi, useMovimientosCorregibles } from '../../api';
+import type { Doc, OrdenListado } from '../../api';
+import { useListadoMovimientos } from '../../components/utils/useListadoMovimientos';
 import {
   AmountInput,
   DataTable,
@@ -15,10 +15,10 @@ import {
   Select,
   TextMultiline,
   ViewModal
-} from '../components';
+} from '../../components';
 
-import { fechaHora as fecha } from '../components/Date';
-import { useCorreccionForm } from './useCorreccionForm';
+import { fechaHora as fecha } from '../../components/Date';
+import { useCorreccionForm } from './utils/useCorreccionForm';
 const money = (v: unknown) => `$ ${Number(v ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 const usuario = (u?: Doc) =>
   u ? [u.firstname, u.lastname].filter(Boolean).join(' ') || u.email || '-' : '-';

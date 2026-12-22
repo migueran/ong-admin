@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useNotification } from '@strapi/strapi/admin';
-import { Doc, UIDS, errMsg, useApi } from '../api';
+import { Doc, UIDS, errMsg, useApi } from '../../../api';
 
 const CAMPOS = ['name', 'cuit', 'domicilio', 'mail', 'phone', 'description'] as const;
 export type ProveedorForm = Record<(typeof CAMPOS)[number], string>;

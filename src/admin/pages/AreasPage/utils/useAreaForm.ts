@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useNotification } from '@strapi/strapi/admin';
-import { Doc, UIDS, buildAreaPayload, errMsg, useApi } from '../api';
+import { Doc, UIDS, buildAreaPayload, errMsg, useApi } from '../../../api';
 
 export type AreaFormValues = {
   name: string;

@@ -2,10 +2,10 @@ import * as React from 'react';
 import { Button } from '@strapi/design-system';
 import { Plus } from '@strapi/icons';
 import { Layouts, Page, useNotification } from '@strapi/strapi/admin';
-import { UIDS, errMsg, useApi } from '../api';
-import type { Doc, Page as PageInfo } from '../api';
-import { ConfirmDelete, DataTable, FormModal, Pager, ViewModal, Text, TextMultiline } from '../components';
-import { useProveedorForm } from './useProveedorForm';
+import { UIDS, errMsg, useApi } from '../../api';
+import type { Doc, Page as PageInfo } from '../../api';
+import { ConfirmDelete, DataTable, FormModal, Pager, ViewModal, Text, TextMultiline } from '../../components';
+import { useProveedorForm } from './utils/useProveedorForm';
 
 const ProveedoresPage = () => {
   const api = useApi();

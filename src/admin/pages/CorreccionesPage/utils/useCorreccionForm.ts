@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useNotification } from '@strapi/strapi/admin';
-import { Doc, UIDS, errMsg, useApi } from '../api';
-import { ahoraLocal, isoLocal } from '../components/Date';
+import { Doc, UIDS, errMsg, useApi } from '../../../api';
+import { ahoraLocal, isoLocal } from '../../../components/Date';
 
 export type CorreccionFormValues = {
   corregido: string;
